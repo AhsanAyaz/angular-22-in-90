@@ -11,14 +11,14 @@ This step expects the end of Part 5. Check these files before writing anything. 
 - Must exist: `src/app/pages/job-detail/job-detail.ts`
 - Must exist: `src/app/pages/job-add/job-add.ts`
 - Must exist: `src/app/app.routes.spec.ts`
-- Must not exist yet: `src/app/pages/job-add/job-add.spec.ts`
+- Must not exist yet: `src/app/jobs-api.ts`
 
 If a "Must exist" line fails, earlier steps are missing: apply steps 2 to 5, in order, first, as RUNNER.md says, then this step. If the "Must not exist yet" file exists, the tree is already at or past step 6: say so and ask before overwriting.
 
 ## On camera
 For the human only. Never write this section to a file and never run its commands.
 
-- Run on camera: `ng generate service jobs-api`. The files below already contain the result, so do not run this command.
+- Run on camera: `npx ng generate service jobs-api`. The files below already contain the result, so do not run this command.
 - Typed by hand: `jobs-api.ts` and the changes in `job-list` and `job-detail`.
 - Deleted on camera: `src/app/seed-jobs.ts`.
 - Shown, not typed: the spec files.

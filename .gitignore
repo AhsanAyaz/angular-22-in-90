@@ -49,3 +49,6 @@ Thumbs.db
 
 # Catch-up step explanations (written by "run step N")
 /STEP-*-EXPLAINED.md
+
+# Presenter-only files, never committed
+/private/

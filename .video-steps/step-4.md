@@ -10,14 +10,14 @@
 This step expects the end of Part 3. Check these files before writing anything. Reading files is enough, no git.
 - Must exist: `src/app/header/header.ts`
 - Must exist: `src/app/pages/job-list/job-list.ts`, and it contains `linkedSignal`
-- Must not exist yet: `src/app/pages/job-detail/job-detail.ts`
+- Must not exist yet: `src/app/job-card/job-card.ts`
 
 If a "Must exist" line fails, earlier steps are missing: apply steps 2 to 3, in order, first, as RUNNER.md says, then this step. If the "Must not exist yet" file exists, the tree is already at or past step 4: say so and ask before overwriting.
 
 ## On camera
 For the human only. Never write this section to a file and never run its commands.
 
-- Run on camera: `ng generate component job-card --style=none --skip-tests`, `ng generate component search-box --inline-template --style=none --skip-tests`, `ng generate component stats-bar --inline-template --style=none --skip-tests`. The files below already contain the result, so do not run these commands.
+- Run on camera: `npx ng generate component job-card --style=none --skip-tests`, `npx ng generate component search-box --inline-template --style=none --skip-tests`, `npx ng generate component stats-bar --inline-template --style=none --skip-tests`. The files below already contain the result, so do not run these commands.
 - Typed by hand: `JobCard`, `SearchBox` and the changes in `job-list.ts` and `job-list.html`.
 - Pasted: the whole `snippets/part-4-stats-bar.ts` over the generated `stats-bar.ts`.
 - Shown, not typed: `job-card.spec.ts` and `job-list.spec.ts`.

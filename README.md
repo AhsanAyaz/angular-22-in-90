@@ -52,21 +52,25 @@ Each Part of the video ends with a Git tag. The tag holds the finished code for 
 
 If you fall behind or something breaks, you have two ways to catch up. They are alternatives: pick one.
 
-To look at a finished Part, jump to it with Git. This is for reading or running that state:
+With Git, run this from the repository root, on your own branch (replace `3` with the Part you want):
 
 ```bash
-git checkout part-3
-npm install
+git restore --source=part-3 -- src
 ```
 
-Replace `part-3` with the Part you want. Commit or stash your own changes first, or Git will refuse to
-switch. That checkout holds the app code only, so it has no `.video-steps/` or `snippets/` folder.
+It replaces the `src` folder with the finished state of Part 3 and keeps you on your branch, with
+`snippets/` still there. Your own changes in `src` are overwritten, so commit first if you want to keep
+them. A new file you created yourself under `src` that the Part does not have stays where it is.
 
-To keep building on your own branch from `start`, ask an AI coding agent in this repository to "run step
-N", where N is the Part number. This works in Claude Code, Gemini CLI and Antigravity. In Gemini CLI you can
-also type `/run-step N`. Step N writes the code of Part N exactly as it is at the tag `part-N`. Steps build on
-each other: step 1 checks your setup, steps 2 to 7 add the code. If you ask for a later step, the agent applies
-the earlier ones first. The steps are in `.video-steps/`.
+Or ask an AI coding agent in this repository to "run step N", where N is the Part number. This works in
+Claude Code, Gemini CLI and Antigravity. In Gemini CLI you can also type `/run-step N`. Step N writes the
+code of Part N exactly as it is at the tag `part-N`. Steps build on each other: step 1 checks your setup,
+steps 2 to 7 add the code. If you ask for a later step, the agent applies the earlier ones first. Before it
+replaces any file you changed, it lists those files and waits for you to confirm. The steps are in
+`.video-steps/`.
+
+To just look at a finished Part, `git checkout part-3` works too. That checkout has no `.video-steps/` or
+`snippets/` folder, so switch back to your branch before you keep building.
 
 The blocks the video pastes instead of typing are in `snippets/`. `snippets/README.md` says where each one
 goes.
@@ -78,6 +82,9 @@ npm test
 ```
 
 This runs the unit tests with Vitest and keeps watching for changes. Press `q` to quit.
+
+The unit tests live on `main` and in the Part tags, and arrive on your branch when you use the restore
+command or "run step N".
 
 ```bash
 npm run e2e

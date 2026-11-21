@@ -14,7 +14,13 @@ When the user says **"run step N"** (N is 1 to 7), or `/run-step N`:
 Steps are complete snapshots of the files they list, so applying steps in order is always
 safe. If the "Starts from" check of step N fails because earlier files are missing, apply
 every earlier step from 2 up to N-1 first, in order, tell the user you did, then apply step
-N. If the tree is already past step N, say so and ask before overwriting.
+N. If the step's "Must not exist yet" file already exists, the tree is at or past that
+step: say so and ask before overwriting.
+
+Before writing anything, list the existing files whose contents differ from the step's
+target (and any file a `## DELETE:` heading removes), tell the user they will be replaced,
+and suggest committing first. Proceed only after the user confirms. If there are none,
+proceed without asking.
 
 Allowed commands: in step 1 only `node --version`, `npm install` and `npm start` (stopped
 afterwards); in every step, nothing else. No git, no build, no tests. If you cannot run

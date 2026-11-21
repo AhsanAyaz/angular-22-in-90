@@ -11,14 +11,14 @@ This step expects the end of Part 4. Check these files before writing anything. 
 - Must exist: `src/app/job-card/job-card.ts`
 - Must exist: `src/app/search-box/search-box.ts`
 - Must exist: `src/app/stats-bar/stats-bar.ts`
-- Must not exist yet: `src/app/jobs-api.ts`
+- Must not exist yet: `src/app/pages/job-detail/job-detail.ts`
 
 If a "Must exist" line fails, earlier steps are missing: apply steps 2 to 4, in order, first, as RUNNER.md says, then this step. If the "Must not exist yet" file exists, the tree is already at or past step 5: say so and ask before overwriting.
 
 ## On camera
 For the human only. Never write this section to a file and never run its commands.
 
-- Run on camera: `ng generate component pages/job-detail --style=none --skip-tests` and `ng generate component pages/job-add --style=none --skip-tests`. The files below already contain the result, so do not run these commands.
+- Run on camera: `npx ng generate component pages/job-detail --style=none --skip-tests` and `npx ng generate component pages/job-add --style=none --skip-tests`. The files below already contain the result, so do not run these commands.
 - Typed by hand: the routes, `withComponentInputBinding()`, the outlet, the links, the `id` input and the lookup.
 - Pasted: `snippets/part-5-job-detail.html` into `job-detail.html` and `snippets/part-5-job-detail-status-class.ts` into `job-detail.ts`.
 - Shown, not typed: the spec files.

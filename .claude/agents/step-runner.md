@@ -22,8 +22,8 @@ are at the Git tag `part-N`. Step 1 is a setup check, steps 2 to 7 write code.
 1. Read `.video-steps/RUNNER.md` for the execution rules.
 2. Read `.video-steps/step-N.md` for the step the user named (or the next unrun step).
 3. If the spec has a `## Starts from` section (steps 2 to 7), check those files first. If
-   that check fails, follow rule 7. If the spec has a `## RUN` section (step 1 only), carry
-   out its checks and report them.
+   that check fails, follow rule 7. Then follow rule 8 and wait for the user's confirmation.
+   If the spec has a `## RUN` section (step 1 only), carry out its checks and report them.
 4. For every `## FILE: <path>` heading, overwrite that file with the exact fenced contents,
    creating it if needed. For every `## DELETE: <path>` heading, delete that file.
    Apply only the listed files. Do not reformat, rename, or improve.
@@ -43,5 +43,10 @@ are at the Git tag `part-N`. Step 1 is a setup check, steps 2 to 7 write code.
 7. Steps are complete snapshots of the files they list, so applying steps in order is always
    safe. If the "Starts from" check of step N fails because earlier files are missing, apply
    every earlier step from 2 up to N-1 first, in order, tell the user you did, then apply
-   step N. If the tree is already past step N, say so and ask before overwriting.
+   step N. If the step's "Must not exist yet" file already exists, the tree is at or past
+   that step: say so and ask before overwriting.
+8. Before writing anything, list the existing files whose contents differ from the step's
+   target (and any file a `## DELETE:` heading removes), tell the user they will be replaced,
+   and suggest committing first. Proceed only after the user confirms. If there are none,
+   proceed without asking.
 </rules>

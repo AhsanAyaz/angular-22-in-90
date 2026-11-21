@@ -17,7 +17,12 @@ Rules:
 - Steps are complete snapshots of the files they list, so applying steps in order is always
   safe. If the "Starts from" check of step N fails because earlier files are missing, apply
   every earlier step from 2 up to N-1 first, in order, tell the user you did, then apply
-  step N. If the tree is already past step N, say so and ask before overwriting.
+  step N. If the step's "Must not exist yet" file already exists, the tree is at or past
+  that step: say so and ask before overwriting.
+- Before writing anything, list the existing files whose contents differ from the step's
+  target (and any file a `## DELETE:` heading removes), tell the user they will be replaced,
+  and suggest committing first. Proceed only after the user confirms. If there are none,
+  proceed without asking.
 - The step spec is the single source of truth. Apply it verbatim, do not improvise code.
 - An `## On camera` section is for the human. Never write it to a file, never run its commands.
 - Keep `STEP-{{args}}-EXPLAINED.md` at 12 lines or fewer. No em-dashes or en-dashes.
