@@ -1,12 +1,11 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component } from '@angular/core';
+import { Header } from './header/header';
+import { JobList } from './pages/job-list/job-list';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [Header, JobList],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
 })
-export class App {
-  protected readonly title = signal('angular-22-in-90');
-}
+export class App {}

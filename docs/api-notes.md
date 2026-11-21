@@ -382,8 +382,42 @@ interface ComponentInputBindingOptions {
 Note: the options argument is new relative to older versions. Task 5 calls it with no arguments:
 `provideRouter(routes, withComponentInputBinding())`.
 
+### `@angular/common`: `DatePipe`
+
+From `@angular/common/types/_common_module-chunk.d.ts`. A standalone pipe named `date`, imported into the
+component `imports`:
+
+```ts
+declare class DatePipe implements PipeTransform {
+    transform(value: Date | string | number, format?: string, timezone?: string, locale?: string): string | null;
+    transform(value: null | undefined, format?: string, timezone?: string, locale?: string): null;
+    static ɵpipe: i0.ɵɵPipeDeclaration<DatePipe, "date", true>;
+}
+```
+
+`formatDate`, from `@angular/common/types/common.d.ts`, is the same formatter as a function. Tests use it
+to compute the expected text:
+
+```ts
+declare function formatDate(value: string | number | Date, format: string, locale: string, timezone?: string): string;
+```
+
+Template usage: `{{ job.appliedOn | date: 'mediumDate' }}` renders `Nov 2, 2026` for `'2026-11-02'`.
+
+Note: a static `class="badge"` and a `[class]` binding on the same element combine: the element gets
+`badge badge-info`.
+
 ## Deviations
 
 - Task 1 brief lists `src/app/app.config.ts` under "Modify", but no step in Task 1 changes it. It is left
   exactly as `ng new` generated it. Task 5 adds `withComponentInputBinding()`.
 - `src/styles.css` adds `logs: false;` to the daisyUI plugin block, so test output stays clean.
+- Task 2: the RED step failed at build time (`Could not resolve "./job-list"`), not as 3 separate test
+  failures. The unit-test builder compiles all specs before Vitest runs, so a missing module stops the run.
+- Task 2: `job-list.spec.ts` has a fourth test, `logs the job when Log is clicked`, which covers the event
+  binding and spies on `console.log` so the output stays clean.
+- Task 2: the empty-state test assigns `jobs = []` before the first `detectChanges()`. `jobs` is a plain
+  property and the component is OnPush, so a later assignment would not re-render. Part 3 switches to signals.
+- Task 2: `App` drops the generated `title` signal and `<router-outlet />` (with its `RouterOutlet` import).
+  `app.routes.ts` and `provideRouter` stay as generated for Task 5. `app.spec.ts` now checks that the header
+  and the job list render.
