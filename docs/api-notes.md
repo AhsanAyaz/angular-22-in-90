@@ -1,0 +1,389 @@
+# API notes
+
+Ground truth for the Job Tracker app and the deck. Every signature below was read from the installed
+type definitions under `node_modules/@angular/*/types/` (Angular 22.3.0). When a later task finds a
+difference between the plan and the installed code, it records the deviation at the end of this file.
+
+## Toolchain (installed versions)
+
+| Package | Version |
+|---|---|
+| Node | 24.21.0 |
+| `@angular/*` (core, common, compiler, forms, platform-browser, router, build, cli, compiler-cli) | 22.3.0 (pinned, no `^`) |
+| TypeScript | 6.0.3 (`~6.0.2`) |
+| Vitest | 5.1.1 |
+| Tailwind CSS | 4.3.5 |
+| daisyUI | 5.8.2 |
+| json-server | 1.0.0-beta.15 |
+| concurrently | 10.0.7 |
+
+## Part 1: `ng new`
+
+### Command
+
+What a viewer types (interactive):
+
+```bash
+npx @angular/cli@22.3 new angular-22-in-90
+```
+
+What this repository was generated with (same answers, passed as flags):
+
+```bash
+npx @angular/cli@22.3 new angular-22-in-90 --style=tailwind --ssr=false --ai-config=claude-code --package-manager=npm --interactive=false
+```
+
+### Interactive prompts, word for word
+
+Read from the `x-prompt` entries of the installed schematic schemas.
+
+1. From `@schematics/angular/ng-new/schema.json` (`name`):
+   `What name would you like to use for the new workspace and initial project?`
+   Skipped when the name is passed as an argument, as in the command above.
+2. From `@schematics/angular/application/schema.json` (`style`):
+   `Which stylesheet system would you like to use?`
+   Choices, in order:
+   - `CSS             [ https://developer.mozilla.org/docs/Web/CSS                     ]`
+   - `Tailwind CSS    [ https://tailwindcss.com                                        ]` (our answer)
+   - `Sass (SCSS)     [ https://sass-lang.com/documentation/syntax#scss                ]`
+   - `Sass (Indented) [ https://sass-lang.com/documentation/syntax#the-indented-syntax ]`
+   - `Less            [ http://lesscss.org                                             ]`
+3. From `@schematics/angular/application/schema.json` (`ssr`):
+   `Do you want to enable Server-Side Rendering (SSR) and Static Site Generation (SSG/Prerendering)?`
+   Our answer: `No` (schema default `false`).
+4. From `@schematics/angular/ai-config/schema.json` (`tool`, reached through `ng-new` option `aiConfig`):
+   `Which AI tools should Angular integrate with? https://angular.dev/ai/develop-with-ai`
+   Choices, in order:
+   - `None`
+   - ``Claude Code   [ `CLAUDE.md` + Angular MCP server config ]`` (our answer)
+   - ``Cursor        [ `AGENTS.md` + Angular MCP server config ]``
+   - ``Gemini CLI    [ `GEMINI.md` + Angular MCP server config ]``
+   - ``Open AI Codex [ `AGENTS.md` + Angular MCP server config ]``
+   - ``VSCode        [ `AGENTS.md` + Angular MCP server config ]``
+
+There is no prompt for routing or zoneless. Routing defaults to on (`app.routes.ts` is generated), and
+the app is zoneless with no `zone.js` dependency. On a machine where the CLI has never run, the CLI can
+also ask once: `Would you like to share pseudonymous usage data about this project with the Angular Team`
+(from `@angular/cli/lib`, not a schematic prompt).
+
+### Generated files
+
+`ng new` output, in order (sizes as printed):
+
+```text
+CREATE angular-22-in-90/.prettierrc (161 bytes)
+CREATE angular-22-in-90/README.md (1466 bytes)
+CREATE angular-22-in-90/.editorconfig (314 bytes)
+CREATE angular-22-in-90/.gitignore (622 bytes)
+CREATE angular-22-in-90/angular.json (1933 bytes)
+CREATE angular-22-in-90/package.json (886 bytes)
+CREATE angular-22-in-90/tsconfig.json (908 bytes)
+CREATE angular-22-in-90/tsconfig.app.json (398 bytes)
+CREATE angular-22-in-90/tsconfig.spec.json (409 bytes)
+CREATE angular-22-in-90/.postcssrc.json (53 bytes)
+CREATE angular-22-in-90/CLAUDE.md (2909 bytes)
+CREATE angular-22-in-90/.mcp.json (121 bytes)
+CREATE angular-22-in-90/.vscode/extensions.json (130 bytes)
+CREATE angular-22-in-90/.vscode/launch.json (470 bytes)
+CREATE angular-22-in-90/.vscode/tasks.json (978 bytes)
+CREATE angular-22-in-90/src/main.ts (222 bytes)
+CREATE angular-22-in-90/src/index.html (299 bytes)
+CREATE angular-22-in-90/src/styles.css (104 bytes)
+CREATE angular-22-in-90/src/app/app.css (0 bytes)
+CREATE angular-22-in-90/src/app/app.spec.ts (690 bytes)
+CREATE angular-22-in-90/src/app/app.ts (299 bytes)
+CREATE angular-22-in-90/src/app/app.html (20144 bytes)
+CREATE angular-22-in-90/src/app/app.config.ts (312 bytes)
+CREATE angular-22-in-90/src/app/app.routes.ts (77 bytes)
+CREATE angular-22-in-90/public/favicon.ico (15086 bytes)
+```
+
+Then `npm install` runs and the CLI creates the first git commit (`initial commit`). The CLI names the
+branch after the git default (`master` here); this repository renamed it to `main`.
+
+Notable generated content:
+
+- `src/app/app.ts`: `class App` with no `standalone`, no `changeDetection`, `title = signal('angular-22-in-90')`.
+- `src/app/app.config.ts`: `provideBrowserGlobalErrorListeners()` and `provideRouter(routes)`. No `provideZonelessChangeDetection()`, no `provideHttpClient()`.
+- `.mcp.json`: Angular CLI MCP server, `npx -y @angular/cli mcp`.
+- `.postcssrc.json`: `@tailwindcss/postcss` plugin.
+- `angular.json`: test builder `@angular/build:unit-test` (Vitest with jsdom).
+
+### Additions in this scaffold
+
+- `src/styles.css`: daisyUI enabled with the `dim` theme as default:
+
+  ```css
+  @import 'tailwindcss';
+  @plugin 'daisyui' {
+    themes: dim --default;
+    logs: false;
+  }
+  ```
+
+  `logs: false` stops daisyUI from printing its banner on every build, so `ng test` output stays clean.
+- `db.json`: 8 jobs for json-server.
+- `package.json` scripts: `api` and `start` (below).
+
+## json-server
+
+- Version 1.0.0-beta.15 (the `latest` dist-tag). `engines.node` is `>=22.12.0`, so Node 24 works.
+- `--port` is supported (`-p, --port <port>`, default 3000). The script runs as written:
+  `"api": "json-server db.json --port 3000"`.
+- It watches `db.json` and serves `./public` as static files if the folder exists. Endpoints:
+  `GET/POST /jobs`, `GET/PUT/PATCH/DELETE /jobs/:id`.
+- `npm start` runs `concurrently -k -n api,web "npm run api" "ng serve"`: json-server on 3000, dev server on 4200.
+
+## Signatures
+
+### `@angular/core`
+
+`signal`, from `@angular/core/types/_chrome_dev_tools_performance-chunk.d.ts` (`@publicApi`):
+
+```ts
+declare function signal<T>(initialValue: T, options?: CreateSignalOptions<T>): WritableSignal<T>;
+```
+
+`computed`, from `@angular/core/types/core.d.ts` (`@publicApi`):
+
+```ts
+declare function computed<T>(computation: () => T, options?: CreateComputedOptions<T>): Signal<T>;
+```
+
+`effect`, from `@angular/core/types/_debug_node-chunk.d.ts` (`@publicApi 20.0`):
+
+```ts
+declare function effect(effectFn: (onCleanup: EffectCleanupRegisterFn) => void, options?: CreateEffectOptions): EffectRef;
+```
+
+`linkedSignal`, from `@angular/core/types/core.d.ts` (`@publicApi 20.0`). Shorthand form, then the object
+form with `source` and `computation`:
+
+```ts
+declare function linkedSignal<D>(computation: () => D, options?: {
+    equal?: ValueEqualityFn<NoInfer<D>>;
+    debugName?: string;
+    set?: (value: NoInfer<D>, rawSet: (value: NoInfer<D>) => void) => void;
+}): WritableSignal<D>;
+
+declare function linkedSignal<S, D>(options: {
+    source: () => S;
+    computation: (source: NoInfer<S>, previous?: {
+        source: NoInfer<S>;
+        value: NoInfer<D>;
+    }) => D;
+    equal?: ValueEqualityFn<NoInfer<D>>;
+    debugName?: string;
+    set?: (value: NoInfer<D>, rawSet: (value: NoInfer<D>) => void) => void;
+}): WritableSignal<D>;
+```
+
+Note: both forms accept a `set` option in 22.3. The deck does not need it.
+
+`input` and `input.required`, from `@angular/core/types/core.d.ts`:
+
+```ts
+interface InputFunction {
+    <T>(): InputSignal<T | undefined>;
+    <T>(initialValue: T, opts?: InputOptionsWithoutTransform<T>): InputSignal<T>;
+    // ...transform overloads omitted
+    required: {
+        <T>(opts?: InputOptionsWithoutTransform<T>): InputSignal<T>;
+        <T, TransformT>(opts: InputOptionsWithTransform<T, TransformT>): InputSignalWithTransform<T, TransformT>;
+    };
+}
+declare const input: InputFunction;
+```
+
+`output`, from `@angular/core/types/_api-chunk.d.ts` (`@publicApi 19.0`):
+
+```ts
+declare function output<T = void>(opts?: OutputOptions): OutputEmitterRef<T>;
+
+declare class OutputEmitterRef<T> implements OutputRef<T> {
+    subscribe(callback: (value: T) => void): OutputRefSubscription;
+    emit(value: T): void;
+}
+```
+
+`model`, from `@angular/core/types/core.d.ts`:
+
+```ts
+interface ModelFunction {
+    <T>(): ModelSignal<T | undefined>;
+    <T>(initialValue: T, opts?: ModelOptions): ModelSignal<T>;
+    required: {
+        <T>(opts?: ModelOptions): ModelSignal<T>;
+    };
+}
+declare const model: ModelFunction;
+```
+
+`Service`, from `@angular/core/types/core.d.ts` (`@publicApi`). A class decorator that makes the class
+injectable and, by default, provided in root:
+
+```ts
+interface ServiceDecorator {
+    (): TypeDecorator;
+    (options: { autoProvided: false }): TypeDecorator;
+    <T>(options: { autoProvided?: true; factory: () => T }): /* class decorator returning Type<T> */;
+    (options?: { autoProvided?: true }): TypeDecorator;
+}
+declare const Service: ServiceDecorator;
+```
+
+Usage: `@Service() export class JobsApi { private http = inject(HttpClient); }`.
+
+### `@angular/common/http`
+
+`httpResource`, from `@angular/common/types/http.d.ts` (`@publicApi 22.0`). URL function form, with and
+without `defaultValue`:
+
+```ts
+interface HttpResourceFn {
+    <TResult = unknown>(url: (ctx: ResourceParamsContext) => string | undefined, options: HttpResourceOptions<TResult, unknown> & {
+        defaultValue: NoInfer<TResult>;
+    }): HttpResourceRef<TResult>;
+    <TResult = unknown>(url: (ctx: ResourceParamsContext) => string | undefined, options?: HttpResourceOptions<TResult, unknown>): HttpResourceRef<TResult | undefined>;
+    // ...request-object form, plus .text(), .blob(), .arrayBuffer() variants
+}
+declare const httpResource: HttpResourceFn;
+
+interface HttpResourceOptions<TResult, TRaw> {
+    parse?: (value: TRaw) => TResult;
+    defaultValue?: NoInfer<TResult>;
+    injector?: Injector;
+    equal?: ValueEqualityFn<NoInfer<TResult>>;
+    debugName?: string;
+}
+```
+
+Passing `defaultValue` removes `undefined` from the value type: `httpResource<Job[]>(() => url, { defaultValue: [] })`
+returns `HttpResourceRef<Job[]>`.
+
+Note: the URL function receives an optional `ctx: ResourceParamsContext` argument in 22.3. A zero-argument
+arrow function `() => \`${API_URL}/jobs\`` still type-checks.
+
+The ref members, from `@angular/core/types/_api-chunk.d.ts` (`Resource`, `WritableResource`) and
+`@angular/common/types/http.d.ts` (`HttpResourceRef`):
+
+```ts
+interface Resource<T> {
+    readonly value: Signal<T>;
+    readonly status: Signal<ResourceStatus>;
+    readonly error: Signal<Error | undefined>;
+    readonly isLoading: Signal<boolean>;
+    hasValue(): boolean;
+}
+interface WritableResource<T> extends Resource<T> {
+    readonly value: WritableSignal<T>;
+    set(value: T): void;
+    update(updater: (value: T) => T): void;
+    asReadonly(): Resource<T>;
+    reload(): boolean;
+}
+interface HttpResourceRef<T> extends WritableResource<T>, ResourceRef<T> {
+    readonly headers: Signal<HttpHeaders | undefined>;
+    readonly statusCode: Signal<number | undefined>;
+    readonly progress: Signal<HttpProgressEvent | undefined>;
+    destroy(): void;
+}
+```
+
+Note: reading `value()` while the resource is in the `error` state throws. Guard with `error()` or
+`hasValue()` first in templates.
+
+`HttpClient` is `providedIn: 'root'` in 22.3 (`@angular/common/fesm2022/_module-chunk.mjs`), so it is
+injectable without `provideHttpClient()`.
+
+### `@angular/forms/signals`
+
+Entry point `@angular/forms/signals` (listed in `@angular/forms/package.json` exports). All of the
+following are tagged `@publicApi 22.0`.
+
+`form`, from `@angular/forms/types/_structure-chunk.d.ts`:
+
+```ts
+declare function form<TModel>(model: WritableSignal<TModel>): FieldTree<TModel>;
+declare function form<TModel>(model: WritableSignal<TModel>, schemaOrOptions: SchemaOrSchemaFn<TModel> | FormOptions<TModel>): FieldTree<TModel>;
+declare function form<TModel>(model: WritableSignal<TModel>, schema: SchemaOrSchemaFn<TModel>, options: FormOptions<TModel>): FieldTree<TModel>;
+```
+
+`FormField`, from `@angular/forms/types/_structure-chunk.d.ts`. A standalone directive, selector
+`[formField]`, required signal input `formField`:
+
+```ts
+declare class FormField<T> {
+    readonly field: i0.InputSignal<Field<T>>;
+    readonly state: Signal<FieldState<T, string | number>>;
+    // ...
+    static ɵdir: i0.ɵɵDirectiveDeclaration<FormField<any>, "[formField]", ["formField"], { "field": { "alias": "formField"; "required": true; "isSignal": true; }; }, {}, never, never, true, never>;
+}
+```
+
+Template usage: `<input [formField]="jobForm.company" />`, with `FormField` in the component `imports`.
+
+`required`, from `@angular/forms/types/signals.d.ts`:
+
+```ts
+declare function required<TValue, TPathKind extends PathKind = PathKind.Root>(path: SchemaPath<TValue, SchemaPathRules.Supported, TPathKind>, config?: BaseValidatorConfig<TValue, TPathKind> & {
+    when?: NoInfer<LogicFn<TValue, boolean, TPathKind>>;
+}): void;
+```
+
+`minLength`, from `@angular/forms/types/signals.d.ts`:
+
+```ts
+declare function minLength<TValue extends ValueWithLengthOrSize, TPathKind extends PathKind = PathKind.Root>(path: SchemaPath<TValue, SchemaPathRules.Supported, TPathKind>, minLength: number | LogicFn<TValue, number | undefined, TPathKind>, config?: BaseValidatorConfig<TValue, TPathKind>): void;
+```
+
+`config` (`BaseValidatorConfig`, `signals.d.ts`) accepts either `message` (a string or `LogicFn`) or
+`error`, never both, plus `when`.
+
+`submit`, from `@angular/forms/types/_structure-chunk.d.ts`:
+
+```ts
+declare function submit<TModel>(form: FieldTree<TModel>, options?: NoInfer<FormSubmitOptions<unknown, TModel>>): Promise<boolean>;
+declare function submit<TModel>(form: FieldTree<TModel>, action: NoInfer<FormSubmitOptions<unknown, TModel>['action']>): Promise<boolean>;
+
+interface FormSubmitOptions<TRootModel, TSubmittedModel> {
+    action: (field: FieldTree<TRootModel & TSubmittedModel>, detail: {
+        root: FieldTree<TRootModel>;
+        submitted: FieldTree<TSubmittedModel>;
+    }) => Promise<TreeValidationResult>;
+    onInvalid?: (field: FieldTree<TRootModel & TSubmittedModel>, detail: { root: FieldTree<TRootModel>; submitted: FieldTree<TSubmittedModel> }) => void;
+    ignoreValidators?: 'pending' | 'none' | 'all';
+}
+```
+
+Note: the second overload takes the action function directly: `await submit(jobForm, async () => { ... })`.
+The action must return a `Promise` (of `TreeValidationResult`, which allows `undefined`), so an `async`
+function that returns nothing is valid (`ValidationSuccess = null | undefined | void`). The returned
+promise resolves to whether the submission was successful (JSDoc `@returns`). While a submission is in
+progress, another `submit` call returns `false` without running the action.
+
+### `@angular/router`
+
+`withComponentInputBinding`, from `@angular/router/types/router.d.ts`:
+
+```ts
+declare function withComponentInputBinding(options?: ComponentInputBindingOptions): ComponentInputBindingFeature;
+```
+
+`ComponentInputBindingOptions`, from `@angular/router/types/_router_module-chunk.d.ts`:
+
+```ts
+interface ComponentInputBindingOptions {
+    queryParams?: boolean;
+    unmatchedInputBehavior?: 'alwaysUndefined' | 'undefinedIfStale';
+}
+```
+
+Note: the options argument is new relative to older versions. Task 5 calls it with no arguments:
+`provideRouter(routes, withComponentInputBinding())`.
+
+## Deviations
+
+- Task 1 brief lists `src/app/app.config.ts` under "Modify", but no step in Task 1 changes it. It is left
+  exactly as `ng new` generated it. Task 5 adds `withComponentInputBinding()`.
+- `src/styles.css` adds `logs: false;` to the daisyUI plugin block, so test output stays clean.
