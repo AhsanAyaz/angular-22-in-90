@@ -1,3 +1,14 @@
+## Catch-up steps for the video
+
+This repo is the demo app for the Angular 22 Crash Course. See `AGENTS.md` for the full guide.
+
+When the user says "run step N" or "run the next step", use the `run-step` skill: read
+`.video-steps/RUNNER.md` and `.video-steps/step-N.md`, apply the step verbatim, and write a
+short `STEP-N-EXPLAINED.md`. Do not hand-write the step code, do not run git, do not build.
+Never write an `## On camera` section to a file. No em-dashes or en-dashes in authored text.
+
+## Angular guidelines
+
 You are an expert in TypeScript, Angular, and scalable web application development. You write functional, maintainable, performant, and accessible code following Angular and TypeScript best practices.
 
 ## TypeScript Best Practices

@@ -50,7 +50,9 @@ Each Part of the video ends with a Git tag. The tag holds the finished code for 
 
 ## Catching up
 
-If you fall behind or something breaks, jump to the end of any Part:
+If you fall behind or something breaks, you have two ways to catch up.
+
+Jump to the end of any Part with Git:
 
 ```bash
 git checkout part-3
@@ -60,8 +62,13 @@ npm install
 Replace `part-3` with the Part you want. Commit or stash your own changes first, or Git will refuse to
 switch.
 
-A `.video-steps/` folder is added in a later commit. It holds the code for each step of the video, so an
-AI coding agent can apply a step for you when you ask it to.
+Or ask an AI coding agent in this repository to "run step N", where N is the Part number. This works in
+Claude Code, Gemini CLI and Antigravity. In Gemini CLI you can also type `/run-step N`. Step N writes the
+code of Part N exactly as it is at the tag `part-N`. Steps build on each other, so run them in order from
+the `start` branch: step 1 checks your setup, steps 2 to 7 add the code. The steps are in `.video-steps/`.
+
+The blocks the video pastes instead of typing are in `snippets/`. `snippets/README.md` says where each one
+goes.
 
 ## Running the tests
 
