@@ -421,3 +421,19 @@ Note: a static `class="badge"` and a `[class]` binding on the same element combi
 - Task 2: `App` drops the generated `title` signal and `<router-outlet />` (with its `RouterOutlet` import).
   `app.routes.ts` and `provideRouter` stay as generated for Task 5. `app.spec.ts` now checks that the header
   and the job list render.
+- Task 3: the RED step failed at build time with 15 `TS2339` errors (`filter`, `filtered`, `counts`,
+  `highlightedId` missing on `JobList`, `set` missing on `Job[]`), not as 7 separate test failures. Same
+  cause as Task 2: the unit-test builder type-checks every spec before Vitest runs.
+- Task 3: `linkedSignal` needs explicit type arguments, `linkedSignal<StatusFilter, string | null>({ ... })`.
+  With `computation: () => null` alone, TypeScript infers the value type as `null`, and
+  `highlightedId.set('1')` would not compile.
+- Task 3: `TestBed.tick()` is declared on `TestBedStatic` in 22.3 (`tick(): void`, `@publicApi 20.0`,
+  `@angular/core/types/testing.d.ts`; `flushEffects()` is deprecated in its favor). It runs pending effects,
+  so the `saves the filter` test needs no `fixture.detectChanges()`.
+- Task 3: the `effect` is a field initializer (`private readonly saveFilter = effect(...)`), not a constructor
+  call. Both run in an injection context.
+- Task 3: the filter buttons loop over `FILTERS = ['all', ...JOB_STATUSES]`. The label is the raw value with
+  the Tailwind `capitalize` class, so the first button reads `All` on screen while its text node is `all`.
+- Task 3: `job-list.spec.ts` restores spies and clears `localStorage` in `afterEach`. The Part 2 Log test no
+  longer calls `mockRestore()` inline. It adds an eighth new test, `says no application matches the filter
+  when jobs exist`, for the second empty message.

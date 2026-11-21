@@ -6,6 +6,7 @@ only for styling arrives pre-written and does not count.
 | Part | Typed lines | Budget |
 |---|---|---|
 | 2 | 53 | 60 |
+| 3 | 55 | 60 |
 
 ## Part 2
 
@@ -29,3 +30,19 @@ Pre-supplied, not counted:
   the bare `<div>` around company, role and date, `<div class="card-actions justify-end">`, and the six
   closing tags of those wrappers. The presenter types the bindings and content inside them.
 - Class attributes on typed elements are typed together with the element and count as part of its line.
+
+## Part 3
+
+Counted: non-blank lines added or changed relative to `part-2`, per file.
+
+| File | Typed lines |
+|---|---|
+| `src/app/pages/job-list/job-list.ts` | 28 (two changed imports, `FILTER_KEY`, `FILTERS`, `savedFilter` (4), `jobs`, `filter`, `filtered` (4), `counts` (7), `highlightedId` (4), the `effect`, `filters`, `statuses`) |
+| `src/app/pages/job-list/job-list.html` | 27 (stats loop (4), filter buttons (11), the `@for` over `filtered()`, the card `<article>` with ring and click (6), the empty-state `@if`/`@else` (5)) |
+| Total | 55 |
+
+Pre-supplied, not counted:
+
+- Spec file: `job-list.spec.ts` is shown, not typed.
+- Styling-only lines in `job-list.html` (6 lines): `<div class="stats mb-4 w-full bg-base-200 shadow">`,
+  `<div class="stat">`, `<div class="mb-4 flex flex-wrap gap-2">`, and their three closing tags.
