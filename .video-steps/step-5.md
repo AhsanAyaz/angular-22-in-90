@@ -4,7 +4,16 @@
 
 **Goal:** Add routes with two lazy pages, a detail page that reads the `:id` as an input, and header and card links.
 
-**Starts from:** the end of Part 4 (the tag `part-4`, or `start` plus steps 1 to 4). **Ends at:** the tag `part-5` for everything under `src/`.
+**Ends at:** the tag `part-5` for everything under `src/`.
+
+## Starts from
+This step expects the end of Part 4. Check these files before writing anything. Reading files is enough, no git.
+- Must exist: `src/app/job-card/job-card.ts`
+- Must exist: `src/app/search-box/search-box.ts`
+- Must exist: `src/app/stats-bar/stats-bar.ts`
+- Must not exist yet: `src/app/jobs-api.ts`
+
+If a "Must exist" line fails, earlier steps are missing: apply steps 2 to 4, in order, first, as RUNNER.md says, then this step. If the "Must not exist yet" file exists, the tree is already at or past step 5: say so and ask before overwriting.
 
 ## On camera
 For the human only. Never write this section to a file and never run its commands.

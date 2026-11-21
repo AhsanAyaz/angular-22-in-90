@@ -4,7 +4,15 @@
 
 **Goal:** Split the list into `JobCard`, `SearchBox` and `StatsBar`, wired with `input()`, `output()` and `model()`.
 
-**Starts from:** the end of Part 3 (the tag `part-3`, or `start` plus steps 1 to 3). **Ends at:** the tag `part-4` for everything under `src/`.
+**Ends at:** the tag `part-4` for everything under `src/`.
+
+## Starts from
+This step expects the end of Part 3. Check these files before writing anything. Reading files is enough, no git.
+- Must exist: `src/app/header/header.ts`
+- Must exist: `src/app/pages/job-list/job-list.ts`, and it contains `linkedSignal`
+- Must not exist yet: `src/app/pages/job-detail/job-detail.ts`
+
+If a "Must exist" line fails, earlier steps are missing: apply steps 2 to 3, in order, first, as RUNNER.md says, then this step. If the "Must not exist yet" file exists, the tree is already at or past step 4: say so and ask before overwriting.
 
 ## On camera
 For the human only. Never write this section to a file and never run its commands.

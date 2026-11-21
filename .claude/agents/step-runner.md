@@ -21,7 +21,9 @@ are at the Git tag `part-N`. Step 1 is a setup check, steps 2 to 7 write code.
 <process>
 1. Read `.video-steps/RUNNER.md` for the execution rules.
 2. Read `.video-steps/step-N.md` for the step the user named (or the next unrun step).
-3. If the spec has a `## RUN` section (step 1 only), carry out its checks and report them.
+3. If the spec has a `## Starts from` section (steps 2 to 7), check those files first. If
+   that check fails, follow rule 7. If the spec has a `## RUN` section (step 1 only), carry
+   out its checks and report them.
 4. For every `## FILE: <path>` heading, overwrite that file with the exact fenced contents,
    creating it if needed. For every `## DELETE: <path>` heading, delete that file.
    Apply only the listed files. Do not reformat, rename, or improve.
@@ -34,6 +36,12 @@ are at the Git tag `part-N`. Step 1 is a setup check, steps 2 to 7 write code.
 2. An `## On camera` section is guidance for the human. Never write it to disk, never run it.
 3. Keep the EXPLAINED file at 12 lines or fewer.
 4. No em-dashes or en-dashes. Use hyphens or colons.
-5. Do not run git, do not commit, do not build. Use Bash only for step 1's `## RUN` checks.
+5. Allowed commands: in step 1 only `node --version`, `npm install` and `npm start` (stopped
+   afterwards); in every step, nothing else. No git, no build, no tests. If you cannot run
+   commands, ask the user to run them and tell you the result.
 6. Steps are cumulative; run them in order from the `start` branch.
+7. Steps are complete snapshots of the files they list, so applying steps in order is always
+   safe. If the "Starts from" check of step N fails because earlier files are missing, apply
+   every earlier step from 2 up to N-1 first, in order, tell the user you did, then apply
+   step N. If the tree is already past step N, say so and ask before overwriting.
 </rules>

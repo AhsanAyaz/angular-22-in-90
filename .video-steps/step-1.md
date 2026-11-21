@@ -15,6 +15,9 @@ For the human only. Never write this section to a file and never run its command
 
 ## RUN
 Carry out these checks in order at the repository root and report each one as pass or fail.
+The only commands allowed are `node --version`, `npm install` and `npm start`. Opening the two
+URLs and stopping the `npm start` you started are part of the `npm start` check. If you cannot
+run commands, ask the user to run them and tell you the result.
 1. Run `node --version`. It must be in the range `^22.22.3 || ^24.15.0 || >=26.0.0`, from the
    "Prerequisites" section of `README.md`. If it is not, stop and tell the user to install a
    supported Node.js version.

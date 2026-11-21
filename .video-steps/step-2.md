@@ -4,7 +4,15 @@
 
 **Goal:** Render the eight seed jobs as cards: a `Header` component, a `JobList` page, interpolation, bindings, `@for`, `@if` and the `date` pipe.
 
-**Starts from:** the end of Part 1 (the tag `part-1`, or `start` plus steps 1 to 1). **Ends at:** the tag `part-2` for everything under `src/`.
+**Ends at:** the tag `part-2` for everything under `src/`.
+
+## Starts from
+This step expects the `start` branch, the end of Part 1. Check these files before writing anything. Reading files is enough, no git.
+- Must exist: `src/app/app.ts`
+- Must exist: `src/app/app.html`
+- Must not exist yet: `src/app/pages/job-list/job-list.ts`
+
+If a "Must exist" line fails, this is not the course repository on the `start` branch: say so and stop. If the "Must not exist yet" file exists, the tree is already at or past step 2: say so and ask before overwriting.
 
 ## On camera
 For the human only. Never write this section to a file and never run its commands.

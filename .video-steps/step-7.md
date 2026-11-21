@@ -4,7 +4,15 @@
 
 **Goal:** Build the Add application form with Signal Forms: a model signal, a schema with validators, field bindings and `submit()`.
 
-**Starts from:** the end of Part 6 (the tag `part-6`, or `start` plus steps 1 to 6). **Ends at:** the tag `part-7` for everything under `src/`.
+**Ends at:** the tag `part-7` for everything under `src/`.
+
+## Starts from
+This step expects the end of Part 6. Check these files before writing anything. Reading files is enough, no git.
+- Must exist: `src/app/jobs-api.ts`
+- Must exist: `src/app/jobs-api.spec.ts`
+- Must not exist yet: `src/app/pages/job-add/job-add.spec.ts`
+
+If a "Must exist" line fails, earlier steps are missing: apply steps 2 to 6, in order, first, as RUNNER.md says, then this step. If the "Must not exist yet" file exists, the tree is already at or past step 7: say so and ask before overwriting.
 
 ## On camera
 For the human only. Never write this section to a file and never run its commands.

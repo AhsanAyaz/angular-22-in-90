@@ -7,9 +7,18 @@ by hand on camera, one Part at a time. Each Part ends with a Git tag, `part-1` t
 When the user says **"run step N"** (N is 1 to 7), or `/run-step N`:
 1. Read `.video-steps/RUNNER.md` (the execution rules).
 2. Read `.video-steps/step-N.md` (the step spec).
-3. Run the `## RUN` checks if the spec has them (step 1 only), apply each `## FILE:` block
-   verbatim, delete each `## DELETE:` path, write `STEP-N-EXPLAINED.md` from the spec's
-   Explanation block, and print a short recap.
+3. Check the `## Starts from` files (steps 2 to 7), run the `## RUN` checks if the spec has
+   them (step 1 only), apply each `## FILE:` block verbatim, delete each `## DELETE:` path,
+   write `STEP-N-EXPLAINED.md` from the spec's Explanation block, and print a short recap.
+
+Steps are complete snapshots of the files they list, so applying steps in order is always
+safe. If the "Starts from" check of step N fails because earlier files are missing, apply
+every earlier step from 2 up to N-1 first, in order, tell the user you did, then apply step
+N. If the tree is already past step N, say so and ask before overwriting.
+
+Allowed commands: in step 1 only `node --version`, `npm install` and `npm start` (stopped
+afterwards); in every step, nothing else. No git, no build, no tests. If you cannot run
+commands, ask the user to run them and tell you the result.
 
 Everything needed ships in this repo (no global install): the Claude side has a skill
 (`.claude/skills/run-step`) and an agent (`.claude/agents/step-runner.md`); the Gemini and
@@ -22,7 +31,7 @@ It is a catch-up tool for viewers and a safety net for the presenter. Step 1 che
 setup (Node version, `npm install`, `npm start`). Steps 2 to 7 write the code.
 
 The step specs are pre-baked and are the single source of truth. Do not improvise the code,
-do not run git, and do not build. An `## On camera` section describes what the presenter
+and run only the allowed commands above. An `## On camera` section describes what the presenter
 typed, ran or pasted; never write it to a file and never run its commands. Keep each
 EXPLAINED file at 12 lines or fewer. No em-dashes or en-dashes anywhere.
 

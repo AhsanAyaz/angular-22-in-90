@@ -50,9 +50,9 @@ Each Part of the video ends with a Git tag. The tag holds the finished code for 
 
 ## Catching up
 
-If you fall behind or something breaks, you have two ways to catch up.
+If you fall behind or something breaks, you have two ways to catch up. They are alternatives: pick one.
 
-Jump to the end of any Part with Git:
+To look at a finished Part, jump to it with Git. This is for reading or running that state:
 
 ```bash
 git checkout part-3
@@ -60,12 +60,13 @@ npm install
 ```
 
 Replace `part-3` with the Part you want. Commit or stash your own changes first, or Git will refuse to
-switch.
+switch. That checkout holds the app code only, so it has no `.video-steps/` or `snippets/` folder.
 
-Or ask an AI coding agent in this repository to "run step N", where N is the Part number. This works in
-Claude Code, Gemini CLI and Antigravity. In Gemini CLI you can also type `/run-step N`. Step N writes the
-code of Part N exactly as it is at the tag `part-N`. Steps build on each other, so run them in order from
-the `start` branch: step 1 checks your setup, steps 2 to 7 add the code. The steps are in `.video-steps/`.
+To keep building on your own branch from `start`, ask an AI coding agent in this repository to "run step
+N", where N is the Part number. This works in Claude Code, Gemini CLI and Antigravity. In Gemini CLI you can
+also type `/run-step N`. Step N writes the code of Part N exactly as it is at the tag `part-N`. Steps build on
+each other: step 1 checks your setup, steps 2 to 7 add the code. If you ask for a later step, the agent applies
+the earlier ones first. The steps are in `.video-steps/`.
 
 The blocks the video pastes instead of typing are in `snippets/`. `snippets/README.md` says where each one
 goes.
@@ -82,7 +83,8 @@ This runs the unit tests with Vitest and keeps watching for changes. Press `q` t
 npm run e2e
 ```
 
-This runs the end-to-end tests with Playwright. It starts the app with `npm start`, walks through the
+This runs the end-to-end tests with Playwright. They are meant for the finished app, so run them on `main`
+or after step 7. It starts the app with `npm start`, walks through the
 course flow in Chromium, and restores `db.json` afterwards. Stop any running `npm start` first, because
 the test needs ports 3000 and 4200. The first time, install the browser with
 `npx playwright install chromium`.

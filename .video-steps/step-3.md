@@ -4,7 +4,15 @@
 
 **Goal:** Turn the list into signals: a status filter, a count per status, a filter saved in `localStorage`, and a highlight that resets.
 
-**Starts from:** the end of Part 2 (the tag `part-2`, or `start` plus steps 1 to 2). **Ends at:** the tag `part-3` for everything under `src/`.
+**Ends at:** the tag `part-3` for everything under `src/`.
+
+## Starts from
+This step expects the end of Part 2. Check these files before writing anything. Reading files is enough, no git.
+- Must exist: `src/app/header/header.ts`
+- Must exist: `src/app/pages/job-list/job-list.ts`
+- Must not exist yet: `src/app/job-card/job-card.ts`
+
+If a "Must exist" line fails, earlier steps are missing: apply step 2 first, as RUNNER.md says, then this step. If the "Must not exist yet" file exists, the tree is already at or past step 3: say so and ask before overwriting.
 
 ## On camera
 For the human only. Never write this section to a file and never run its commands.
