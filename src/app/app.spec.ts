@@ -40,5 +40,6 @@ describe('App', () => {
     expect(add.classList).toContain('btn-primary');
     expect(list.classList).not.toContain('btn-primary');
     expect(element.querySelector('app-job-add')).not.toBeNull();
+    httpTesting.expectOne('http://localhost:3000/jobs').flush([]);
   });
 });

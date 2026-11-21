@@ -1,1 +1,77 @@
 <h2 class="mx-auto max-w-3xl p-6 text-2xl font-bold">Add application</h2>
+
+<main class="mx-auto max-w-3xl px-6 pb-6">
+  @if (saveError()) {
+    <div role="alert" class="alert alert-warning mb-4" data-testid="save-error">
+      <span>{{ saveError() }}</span>
+    </div>
+  }
+
+  <form class="grid gap-2" novalidate (submit)="onSubmit($event)">
+    <label class="fieldset">
+      <span class="fieldset-legend">Company</span>
+      <input class="input w-full" data-testid="company-input" [formField]="jobForm.company" />
+      @if (jobForm.company().touched() && jobForm.company().invalid()) {
+        @for (error of jobForm.company().errors(); track error.kind) {
+          <span class="text-error" data-testid="field-error">{{ error.message }}</span>
+        }
+      }
+    </label>
+
+    <label class="fieldset">
+      <span class="fieldset-legend">Role</span>
+      <input class="input w-full" data-testid="role-input" [formField]="jobForm.role" />
+      @if (jobForm.role().touched() && jobForm.role().invalid()) {
+        @for (error of jobForm.role().errors(); track error.kind) {
+          <span class="text-error" data-testid="field-error">{{ error.message }}</span>
+        }
+      }
+    </label>
+
+    <label class="fieldset">
+      <span class="fieldset-legend">Location</span>
+      <input class="input w-full" data-testid="location-input" [formField]="jobForm.location" />
+    </label>
+
+    <label class="fieldset">
+      <span class="fieldset-legend">Status</span>
+      <select
+        class="select w-full capitalize"
+        data-testid="status-input"
+        [formField]="jobForm.status"
+      >
+        @for (status of statuses; track status) {
+          <option [value]="status">{{ status }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="fieldset">
+      <span class="fieldset-legend">Applied on</span>
+      <input
+        type="date"
+        class="input w-full"
+        data-testid="applied-on-input"
+        [formField]="jobForm.appliedOn"
+      />
+      @if (jobForm.appliedOn().touched() && jobForm.appliedOn().invalid()) {
+        @for (error of jobForm.appliedOn().errors(); track error.kind) {
+          <span class="text-error" data-testid="field-error">{{ error.message }}</span>
+        }
+      }
+    </label>
+
+    <label class="fieldset">
+      <span class="fieldset-legend">Notes</span>
+      <textarea
+        class="textarea w-full"
+        data-testid="notes-input"
+        [formField]="jobForm.notes"
+      ></textarea>
+    </label>
+
+    <button class="btn btn-primary" data-testid="submit-button" [disabled]="jobForm().submitting()">
+      Save application
+    </button>
+  </form>
+</main>

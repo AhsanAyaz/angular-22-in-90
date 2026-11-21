@@ -58,6 +58,7 @@ describe('routes', () => {
     const harness = await RouterTestingHarness.create('/jobs/new');
 
     expect(harness.routeNativeElement?.textContent).toContain('Add application');
+    httpTesting.expectOne('http://localhost:3000/jobs').flush([]);
   });
 
   it('unknown paths go to the list', async () => {

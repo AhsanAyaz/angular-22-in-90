@@ -414,6 +414,65 @@ function that returns nothing is valid (`ValidationSuccess = null | undefined | 
 promise resolves to whether the submission was successful (JSDoc `@returns`). While a submission is in
 progress, another `submit` call returns `false` without running the action.
 
+### Signal Forms details, verified for Part 7
+
+Field state (`FieldState`, `@angular/forms/types/_structure-chunk.d.ts`). Call the field to read its
+state: `jobForm.company()` returns the state, `jobForm()` returns the state of the whole form. All of these
+are `Signal`s:
+
+```ts
+readonly touched: Signal<boolean>;
+readonly dirty: Signal<boolean>;
+readonly errors: Signal<ValidationError.WithFieldTree[]>;       // this field only
+readonly errorSummary: Signal<ValidationError.WithFieldTree[]>; // this field and its children
+readonly valid: Signal<boolean>;    // no errors AND no pending validators
+readonly invalid: Signal<boolean>;  // has errors, pending validators ignored
+readonly pending: Signal<boolean>;  // async validators still running
+readonly submitting: Signal<boolean>; // a submit() action is in progress
+markAsTouched(options?: MarkAsTouchedOptions): void;
+```
+
+`valid()` is not `!invalid()`. The template shows an error for `touched() && invalid()`.
+
+Error object (`ValidationError`, same file). The message is the `message` property, optional, so a
+template reads `{{ error.message }}`:
+
+```ts
+interface ValidationError {
+    readonly kind: string;     // 'required', 'minLength', ...
+    readonly message?: string; // the text passed as { message: '...' }
+}
+```
+
+`submit` behavior, read from `fesm2022/_validation_errors-chunk.mjs` (`async function submit`):
+
+1. If the form is already `submitting()`, it returns `false` at once and does not run the action. The
+   flag is set before the action's first `await`, so two submit events in a row run the action once.
+   `JobAdd` relies on this for double submit and binds `[disabled]="jobForm().submitting()"`.
+2. It calls `markAsTouched()` on the submitted field and all its children, so every error message shows.
+3. With the default `ignoreValidators: 'pending'`, it skips the action when `invalid()` is `true` and
+   calls `onInvalid` instead. `JobAdd` does not guard validity itself.
+4. The action runs inside `try { ... } finally { submitting = false }` with no `catch`. A rejected
+   promise in the action rejects the promise `submit` returns. `JobAdd` catches inside the action.
+
+`FormField` on native controls (`fesm2022/signals.mjs`, `getNativeControlValue`):
+
+- It marks the field touched on the native `blur` event.
+- `<input type="date">` with a `string` model reads and writes `element.value` (`YYYY-MM-DD`). With a
+  `Date` or `null` model it uses `valueAsDate`, with a `number` model `valueAsNumber`.
+- `<select [formField]="jobForm.status">` type-checks against `FieldTree<JobStatus>` with no cast. The
+  options are `<option [value]="status">` in a `@for` over `JOB_STATUSES`.
+- It sets the native `required` attribute for a `required` field. The `<form>` has `novalidate`, so the
+  browser does not block the `submit` event before Signal Forms can mark the fields as touched.
+
+`FormRoot` (`form[formRoot]`, `@publicApi 22.0`) also exists. It sets `novalidate` and calls
+`preventDefault()` and `submit()` for a form whose submit options are passed to `form()`. Part 7 does not
+use it: it follows the docs example with `(submit)="onSubmit($event)"`, `event.preventDefault()` and
+`submit(this.jobForm, action)`.
+
+`minLength` skips empty values (`isEmpty`: `''`, `false`, `null`, `undefined`), so an empty role shows only
+`Role is required`.
+
 ### `@angular/router`
 
 `withComponentInputBinding`, from `@angular/router/types/router.d.ts`:
@@ -605,3 +664,31 @@ Note: a static `class="badge"` and a `[class]` binding on the same element combi
   `catch` sets `saveError` to `Could not save the change. Is the API running?`. `job-list.html` shows that
   message in an `alert alert-warning` (`data-testid="save-error"`) above the list, and the list stays
   visible. `JobsApi` still rejects, so each caller decides how to report a failure.
+- Task 7: the RED step failed at build time with `TS2339: Property 'jobForm' does not exist on type
+  'JobAdd'`, not as 4 separate test failures. Same cause as Tasks 2 to 4 and 6.
+- Task 7: `job-add.spec.ts` has 6 tests. Beyond the 4 in the brief it adds `shows a message when saving
+  fails` (controller decision) and `shows the length message for a one-letter role`, which covers the
+  `minLength` message.
+- Task 7: the spec renders `JobAdd` through `RouterTestingHarness.create('/jobs/new')` with
+  `provideRouter([{ path: '', children: [] }, { path: 'jobs/new', component: JobAdd }])`, so `router.url`
+  starts at `/jobs/new`. `JobsApi` is a test double, `{ add }`, where `add` is a `vi.fn` that returns a
+  promise the test resolves or rejects.
+- Task 7: the navigation test waits with `vi.waitFor(() => expect(router.url).toBe('/'))`. The navigation
+  starts in a microtask after `add` resolves, so a single `whenStable()` can return before it begins.
+- Task 7: `JobAdd` injects `JobsApi`, which creates the `jobs` `httpResource`, so opening `/jobs/new`
+  sends `GET /jobs`. `app.routes.spec.ts` (`navigating to /jobs/new shows the add page`) and `app.spec.ts`
+  (`marks only the active header link`) now flush that request. Their assertions are unchanged.
+- Task 7: each field shows its errors with `@if (field().touched() && field().invalid())` around a
+  `@for (error of field().errors(); track error.kind)`, so the error elements are `<span>`s (phrasing
+  content, valid inside the wrapping `<label class="fieldset">`).
+- Task 7: each field is wrapped in `<label class="fieldset">` with a `<span class="fieldset-legend">`, so the
+  input needs no `id` and `for`. daisyUI 5 has no `form-control` class.
+- Task 7: the submit button has no `type` attribute. A `<button>` inside a `<form>` is a submit button by
+  default, and without `type="submit"` Prettier keeps the opening tag on one line.
+- Task 7: the heading line is unchanged from Part 5 (`mx-auto max-w-3xl p-6`), and the form sits below it in
+  `<main class="mx-auto max-w-3xl px-6 pb-6">`.
+- Task 7: `appliedOn` defaults to `formatDate(new Date(), 'yyyy-MM-dd', 'en-US')` from `@angular/common`,
+  which formats in local time. `toISOString()` would use UTC and can be off by a day.
+- Task 7: the submit action clears `saveError`, awaits `api.add(this.model())`, then
+  `router.navigateByUrl('/')`, inside one `try`. On a rejection it sets `saveError` to `Could not save the
+  application. Is the API running?`, and the page keeps the entered values.
