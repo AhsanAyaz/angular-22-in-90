@@ -587,8 +587,7 @@ Note: a static `class="badge"` and a `[class]` binding on the same element combi
 - Task 6: `JobList` exposes the service as `protected readonly api = inject(JobsApi)`, so the template reads
   `api.jobs.status()` and `api.jobs.error()`. `jobs` is `this.api.jobs.value`.
 - Task 6: `JobsApi.job(id)` has no written return type. TypeScript infers `HttpResourceRef<Job | undefined>`,
-  which matches the brief. `JobList.updateStatus` also has no written return type: it returns the
-  `Promise<Job>` from `JobsApi.updateStatus`.
+  which matches the brief.
 - Task 6: `job-detail.html` branches `@if (job.isLoading())`, `@else if (job.error())`, then
   `@else if (job.value(); as found)`. The `error()` branch comes before `value()` is read, and covers 404.
 - Task 6: the error alert reads `Could not reach the API. Run <code>npm start</code> and reload the page.`
@@ -599,3 +598,10 @@ Note: a static `class="badge"` and a `[class]` binding on the same element combi
   `{"status":"offer"}` returned the updated job, a following `GET /jobs/1` returned `"status": "offer"`, and
   `db.json` on disk held the change. json-server sends `Access-Control-Allow-Origin: *` and allows `PATCH`,
   so the dev server on port 4200 can call it. `db.json` was restored with `git checkout db.json`.
+- Task 6 (review fix): Angular does not handle a promise returned from a template event handler. When
+  `(statusChange)="updateStatus(job.id, $event)"` returns a promise that rejects, the result is an unhandled
+  rejection with no feedback for the user, unless the handler catches it. `JobList.updateStatus` is now
+  `async ... : Promise<void>`. It clears `saveError`, awaits `JobsApi.updateStatus` inside `try`, and in
+  `catch` sets `saveError` to `Could not save the change. Is the API running?`. `job-list.html` shows that
+  message in an `alert alert-warning` (`data-testid="save-error"`) above the list, and the list stays
+  visible. `JobsApi` still rejects, so each caller decides how to report a failure.

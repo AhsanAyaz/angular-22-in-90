@@ -23,6 +23,7 @@ export class JobList {
   readonly jobs = this.api.jobs.value;
   readonly filter = signal<StatusFilter>(savedFilter());
   readonly query = signal('');
+  readonly saveError = signal('');
 
   readonly filtered = computed(() => {
     const filter = this.filter();
@@ -53,7 +54,12 @@ export class JobList {
 
   protected readonly filters = FILTERS;
 
-  updateStatus(id: string, status: JobStatus) {
-    return this.api.updateStatus(id, status);
+  async updateStatus(id: string, status: JobStatus): Promise<void> {
+    this.saveError.set('');
+    try {
+      await this.api.updateStatus(id, status);
+    } catch {
+      this.saveError.set('Could not save the change. Is the API running?');
+    }
   }
 }

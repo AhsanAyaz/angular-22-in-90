@@ -9,7 +9,7 @@ only for styling arrives pre-written and does not count.
 | 3 | 55 | 60 |
 | 4 | 60 | 60 |
 | 5 | 51 | 60 |
-| 6 | 46 | 60 |
+| 6 | 57 | 60 |
 
 ## Part 2
 
@@ -193,11 +193,11 @@ rules as Parts 4 and 5.
 | File | Typed lines |
 |---|---|
 | `src/app/jobs-api.ts` | 19 (the `HttpClient, httpResource` import, `inject` added to the generated `Service` import, the `firstValueFrom` import, the `job` import, `http`, `jobs`, `job()` (3), `add()` (5), `updateStatus()` (5)) |
-| `src/app/pages/job-list/job-list.ts` | 11 (two changed imports, the `JobsApi` import, `api`, `jobs`, the `hasValue()` guard and changed `return jobs.filter(` in `filtered` (2), the guard and changed `for` in `counts` (2), `updateStatus` (2)) |
-| `src/app/pages/job-list/job-list.html` | 8 (the loading `@if` and its `<p>` (2), the error `@else if`, the alert `<div>`, its `<span>` and `</div>` (4), `} @else {`, the closing `}`) |
+| `src/app/pages/job-list/job-list.ts` | 17 (two changed imports, the `JobsApi` import, `api`, `jobs`, `saveError`, the `hasValue()` guard and changed `return jobs.filter(` in `filtered` (2), the guard and changed `for` in `counts` (2), `updateStatus` (7: the `async` signature, clearing `saveError`, `try {`, the `await`, `} catch {`, setting `saveError`, `}`)) |
+| `src/app/pages/job-list/job-list.html` | 13 (the loading `@if` and its `<p>` (2), the error `@else if`, the alert `<div>`, its `<span>` and `</div>` (4), `} @else {`, the closing `}`, the `saveError()` `@if`, its alert `<div>`, `<span>`, `</div>` and `}` (5)) |
 | `src/app/pages/job-detail/job-detail.ts` | 3 (the changed core import, the `JobsApi` import, `job`) |
 | `src/app/pages/job-detail/job-detail.html` | 5 (`@if (job.isLoading()) {`, `<p>Loading application</p>`, `} @else if (job.error()) {`, `<p>Application not found</p>` moved up, `} @else if (job.value(); as found) {`) |
-| Total | 46 |
+| Total | 57 |
 
 Pre-supplied, generated or pasted, not counted:
 

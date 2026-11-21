@@ -191,6 +191,47 @@ describe('JobList', () => {
     expect(list.counts()).toEqual({ applied: 0, interview: 2, offer: 0, rejected: 1 });
   });
 
+  it('shows a message when saving the status fails', async () => {
+    const fixture = await render();
+    const element = fixture.nativeElement as HTMLElement;
+
+    const saved = fixture.componentInstance.updateStatus('1', 'offer');
+    httpTesting
+      .expectOne({ method: 'PATCH', url: 'http://localhost:3000/jobs/1' })
+      .error(new ProgressEvent('error'));
+    await saved;
+    await fixture.whenStable();
+
+    expect(element.querySelector('[data-testid="save-error"]')?.textContent).toContain(
+      'Could not save the change',
+    );
+    expect(cards(element).length).toBe(3);
+    httpTesting.expectNone({ method: 'GET', url: 'http://localhost:3000/jobs' });
+  });
+
+  it('clears the save message on the next successful change', async () => {
+    const fixture = await render();
+    const element = fixture.nativeElement as HTMLElement;
+    const list = fixture.componentInstance;
+
+    const failed = list.updateStatus('1', 'offer');
+    httpTesting
+      .expectOne({ method: 'PATCH', url: 'http://localhost:3000/jobs/1' })
+      .error(new ProgressEvent('error'));
+    await failed;
+
+    const saved = list.updateStatus('1', 'offer');
+    httpTesting
+      .expectOne({ method: 'PATCH', url: 'http://localhost:3000/jobs/1' })
+      .flush({ ...JOBS[0], status: 'offer' });
+    await saved;
+    TestBed.tick();
+    httpTesting.expectOne({ method: 'GET', url: 'http://localhost:3000/jobs' }).flush(JOBS);
+    await fixture.whenStable();
+
+    expect(element.querySelector('[data-testid="save-error"]')).toBeNull();
+  });
+
   it('highlights the clicked card', async () => {
     const fixture = await render();
 
