@@ -519,7 +519,7 @@ Note: a static `class="badge"` and a `[class]` binding on the same element combi
   which checks that `[data-testid="job-link"]` has `href="/jobs/2"`.
 - Task 5: the company link sits inside the card, so a click on it bubbles to the card `(click)` and emits
   `picked` before the router navigates away. This is harmless: the list is destroyed on navigation.
-- Task 5: `JobDetail` reads the job with `@if (job(); as job)`, so the display markup uses `job.company`
-  rather than `job().company`. The `Back to list` link sits outside the `@if`, so both the found and the
+- Task 5: `JobDetail` reads the job with `@if (job(); as found)`, so the display markup uses `found.company`
+  rather than `job().company`. The alias is `found`, not `job`, so it does not shadow the `job` signal. The `Back to list` link sits outside the `@if`, so both the found and the
   `Application not found` cases render it. The `statusClass` map is copied from `JobCard`.
 - Task 5: the `''` route has no `pathMatch: 'full'`. It has no children, so it only matches the empty URL.

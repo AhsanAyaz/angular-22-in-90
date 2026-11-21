@@ -19,7 +19,10 @@ describe('routes', () => {
   it('navigating to /jobs/999 shows not found', async () => {
     const harness = await RouterTestingHarness.create('/jobs/999');
 
-    expect(harness.routeNativeElement?.textContent).toContain('Application not found');
+    const element = harness.routeNativeElement!;
+    expect(element.textContent).toContain('Application not found');
+    const back = element.querySelector('a[href="/"]');
+    expect(back?.textContent).toContain('Back to list');
   });
 
   it('navigating to /jobs/new shows the add page', async () => {
