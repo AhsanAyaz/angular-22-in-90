@@ -1,12 +1,7 @@
 <main class="mx-auto max-w-3xl p-6">
-  <div class="stats mb-4 w-full bg-base-200 shadow">
-    @for (status of statuses; track status) {
-      <div class="stat">
-        <div class="stat-title capitalize">{{ status }}</div>
-        <div class="stat-value" [attr.data-testid]="'count-' + status">{{ counts()[status] }}</div>
-      </div>
-    }
-  </div>
+  <app-stats-bar [counts]="counts()" />
+
+  <app-search-box [(query)]="query" />
 
   <div class="mb-4 flex flex-wrap gap-2">
     @for (value of filters; track value) {
@@ -24,31 +19,12 @@
 
   <div class="grid gap-4">
     @for (job of filtered(); track job.id) {
-      <article
-        data-testid="job-card"
-        class="card cursor-pointer bg-base-200 shadow ring-primary"
-        [class.ring-2]="job.id === highlightedId()"
-        (click)="highlightedId.set(job.id)"
-      >
-        <div class="card-body">
-          <div class="flex items-start justify-between gap-4">
-            <div>
-              <h2 class="card-title">{{ job.company }}</h2>
-              <p>{{ job.role }}</p>
-              <p class="text-sm opacity-70">
-                {{ job.location }}, applied {{ job.appliedOn | date: 'mediumDate' }}
-              </p>
-            </div>
-            <span class="badge" [class]="statusClass[job.status]">{{ job.status }}</span>
-          </div>
-          @if (job.notes) {
-            <p class="text-sm italic">{{ job.notes }}</p>
-          }
-          <div class="card-actions justify-end">
-            <button type="button" class="btn btn-sm btn-ghost" (click)="logJob(job)">Log</button>
-          </div>
-        </div>
-      </article>
+      <app-job-card
+        [job]="job"
+        [highlighted]="job.id === highlightedId()"
+        (statusChange)="updateStatus(job.id, $event)"
+        (picked)="highlightedId.set(job.id)"
+      />
     } @empty {
       @if (jobs().length === 0) {
         <p class="text-center opacity-70">No applications yet</p>

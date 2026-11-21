@@ -437,3 +437,20 @@ Note: a static `class="badge"` and a `[class]` binding on the same element combi
 - Task 3: `job-list.spec.ts` restores spies and clears `localStorage` in `afterEach`. The Part 2 Log test no
   longer calls `mockRestore()` inline. It adds an eighth new test, `says no application matches the filter
   when jobs exist`, for the second empty message.
+- Task 4: the RED step failed at build time (`Could not resolve "./job-card"`, plus `TS2339` for `query` and
+  `updateStatus` on `JobList`), not as 3 separate test failures. Same cause as Tasks 2 and 3.
+- Task 4: the `Log` button, `logJob` and the `logs the job when Log is clicked` test are retired. The status
+  `<select>` in `JobCard` is the event-binding example now. With no spies left, `job-list.spec.ts` drops
+  `vi.restoreAllMocks()` from `afterEach`.
+- Task 4: the `<select>` emits `statuses[select.selectedIndex]` through a template reference (`#select`). The
+  options list `JOB_STATUSES` in order, so the index maps to a `JobStatus` and needs no cast.
+  `select.value` is typed `string` and would not compile against `output<JobStatus>()`.
+- Task 4: `SearchBox` binds its `model` with `[value]="query()"` and `(input)="query.set(search.value)"`,
+  no `FormsModule`. The parent uses `<app-search-box [(query)]="query" />`, where `query` is a
+  `WritableSignal<string>`.
+- Task 4: `JobCard` emits `picked` from a `(click)` on the card root. A click on the status `<select>` bubbles
+  to the card, so changing the status also highlights that card.
+- Task 4: `job-card.spec.ts` sets the input with `fixture.componentRef.setInput('job', ...)` and subscribes to
+  `statusChange` through `OutputEmitterRef.subscribe`. The test also checks that the select starts on the
+  job's current status. A ninth new test, `highlights the clicked card`, checks `highlightedId()` and the
+  `ring-2` class after a card click.

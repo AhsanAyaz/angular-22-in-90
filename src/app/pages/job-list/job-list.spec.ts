@@ -10,7 +10,6 @@ describe('JobList', () => {
   }
 
   afterEach(() => {
-    vi.restoreAllMocks();
     localStorage.clear();
   });
 
@@ -38,16 +37,6 @@ describe('JobList', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('No applications yet');
-  });
-
-  it('logs the job when Log is clicked', () => {
-    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-    const fixture = TestBed.createComponent(JobList);
-    fixture.detectChanges();
-
-    cards(fixture.nativeElement)[0].querySelector('button')!.click();
-
-    expect(log).toHaveBeenCalledWith(SEED_JOBS[0]);
   });
 
   it('filters by status', () => {
@@ -114,5 +103,41 @@ describe('JobList', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('No applications match this filter');
+  });
+
+  it('search narrows the list', () => {
+    const list = TestBed.createComponent(JobList).componentInstance;
+    const company = SEED_JOBS[0].company;
+    list.query.set(company.toUpperCase());
+
+    const filtered = list.filtered();
+    expect(filtered.length).toBe(SEED_JOBS.filter((job) => job.company === company).length);
+    expect(filtered.every((job) => job.company === company)).toBe(true);
+  });
+
+  it('updateStatus changes one job', () => {
+    const list = TestBed.createComponent(JobList).componentInstance;
+    const target = SEED_JOBS.find((job) => job.status !== 'rejected')!;
+    const rejectedBefore = list.counts().rejected;
+
+    list.updateStatus(target.id, 'rejected');
+
+    for (const job of list.jobs()) {
+      const seed = SEED_JOBS.find((s) => s.id === job.id)!;
+      expect(job.status).toBe(job.id === target.id ? 'rejected' : seed.status);
+    }
+    expect(list.counts().rejected).toBe(rejectedBefore + 1);
+    expect(target.status).not.toBe('rejected');
+  });
+
+  it('highlights the clicked card', () => {
+    const fixture = TestBed.createComponent(JobList);
+    fixture.detectChanges();
+
+    cards(fixture.nativeElement)[1].click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.highlightedId()).toBe(SEED_JOBS[1].id);
+    expect(cards(fixture.nativeElement)[1].classList).toContain('ring-2');
   });
 });

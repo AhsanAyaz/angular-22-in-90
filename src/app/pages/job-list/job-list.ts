@@ -1,7 +1,9 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, effect, linkedSignal, signal } from '@angular/core';
 import { JOB_STATUSES, Job, JobStatus, StatusFilter } from '../../job';
+import { JobCard } from '../../job-card/job-card';
+import { SearchBox } from '../../search-box/search-box';
 import { SEED_JOBS } from '../../seed-jobs';
+import { StatsBar } from '../../stats-bar/stats-bar';
 
 const FILTER_KEY = 'job-tracker.filter';
 const FILTERS: StatusFilter[] = ['all', ...JOB_STATUSES];
@@ -13,16 +15,22 @@ function savedFilter(): StatusFilter {
 
 @Component({
   selector: 'app-job-list',
-  imports: [DatePipe],
+  imports: [JobCard, SearchBox, StatsBar],
   templateUrl: './job-list.html',
 })
 export class JobList {
   readonly jobs = signal<Job[]>(SEED_JOBS);
   readonly filter = signal<StatusFilter>(savedFilter());
+  readonly query = signal('');
 
   readonly filtered = computed(() => {
     const filter = this.filter();
-    return filter === 'all' ? this.jobs() : this.jobs().filter((job) => job.status === filter);
+    const query = this.query().trim().toLowerCase();
+    return this.jobs().filter(
+      (job) =>
+        (filter === 'all' || job.status === filter) &&
+        (job.company.toLowerCase().includes(query) || job.role.toLowerCase().includes(query)),
+    );
   });
 
   readonly counts = computed(() => {
@@ -41,16 +49,8 @@ export class JobList {
   private readonly saveFilter = effect(() => localStorage.setItem(FILTER_KEY, this.filter()));
 
   protected readonly filters = FILTERS;
-  protected readonly statuses = JOB_STATUSES;
 
-  protected readonly statusClass: Record<JobStatus, string> = {
-    applied: 'badge-info',
-    interview: 'badge-warning',
-    offer: 'badge-success',
-    rejected: 'badge-error',
-  };
-
-  logJob(job: Job) {
-    console.log(job);
+  updateStatus(id: string, status: JobStatus): void {
+    this.jobs.update((jobs) => jobs.map((job) => (job.id === id ? { ...job, status } : job)));
   }
 }
