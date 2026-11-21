@@ -1,5 +1,6 @@
 import { formatDate } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { JOB_STATUSES } from '../../job';
 import { SEED_JOBS } from '../../seed-jobs';
 import { JobList } from './job-list';
@@ -8,6 +9,10 @@ describe('JobList', () => {
   function cards(element: HTMLElement) {
     return element.querySelectorAll<HTMLElement>('[data-testid="job-card"]');
   }
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  });
 
   afterEach(() => {
     localStorage.clear();

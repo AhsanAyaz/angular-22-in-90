@@ -7,7 +7,11 @@
   <div class="card-body">
     <div class="flex items-start justify-between gap-4">
       <div>
-        <h2 class="card-title">{{ job().company }}</h2>
+        <h2 class="card-title">
+          <a data-testid="job-link" class="link link-hover" [routerLink]="['/jobs', job().id]">
+            {{ job().company }}
+          </a>
+        </h2>
         <p>{{ job().role }}</p>
         <p class="text-sm opacity-70">
           {{ job().location }}, applied {{ job().appliedOn | date: 'mediumDate' }}

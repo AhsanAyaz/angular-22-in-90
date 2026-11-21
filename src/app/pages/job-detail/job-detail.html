@@ -1,0 +1,24 @@
+<main class="mx-auto max-w-3xl p-6">
+  @if (job(); as job) {
+    <article class="card bg-base-200 shadow">
+      <div class="card-body">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h2 class="card-title">{{ job.company }}</h2>
+            <p>{{ job.role }}</p>
+            <p class="text-sm opacity-70">
+              {{ job.location }}, applied {{ job.appliedOn | date: 'mediumDate' }}
+            </p>
+          </div>
+          <span class="badge" [class]="statusClass[job.status]">{{ job.status }}</span>
+        </div>
+        @if (job.notes) {
+          <p class="text-sm italic">{{ job.notes }}</p>
+        }
+      </div>
+    </article>
+  } @else {
+    <p>Application not found</p>
+  }
+  <a class="btn mt-4" routerLink="/">Back to list</a>
+</main>

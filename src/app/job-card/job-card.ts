@@ -1,9 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { Component, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { JOB_STATUSES, Job, JobStatus } from '../job';
 
 @Component({
-  imports: [DatePipe],
+  imports: [DatePipe, RouterLink],
   selector: 'app-job-card',
   templateUrl: './job-card.html',
 })

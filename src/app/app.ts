@@ -1,9 +1,9 @@
 import { Component } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 import { Header } from './header/header';
-import { JobList } from './pages/job-list/job-list';
 
 @Component({
-  imports: [Header, JobList],
+  imports: [Header, RouterOutlet],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',

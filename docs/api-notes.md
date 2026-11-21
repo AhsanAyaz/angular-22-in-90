@@ -382,6 +382,52 @@ interface ComponentInputBindingOptions {
 Note: the options argument is new relative to older versions. Task 5 calls it with no arguments:
 `provideRouter(routes, withComponentInputBinding())`.
 
+Route fields used in Part 5, from `@angular/router/types/_router_module-chunk.d.ts` (`interface Route`):
+
+```ts
+loadComponent?: () => Type<unknown> | Observable<Type<unknown> | DefaultExport<Type<unknown>>> | Promise<Type<unknown> | DefaultExport<Type<unknown>>>;
+redirectTo?: string | RedirectFunction;
+```
+
+`provideRouter`, from `@angular/router/types/router.d.ts`:
+
+```ts
+declare function provideRouter(routes: Routes, ...features: RouterFeatures[]): EnvironmentProviders;
+```
+
+`RouterLink` and `RouterLinkActive`, from `@angular/router/types/_router_module-chunk.d.ts`:
+
+```ts
+// RouterLink
+set routerLink(commandsOrUrlTree: readonly any[] | string | UrlTree | null | undefined);
+// RouterLinkActive
+set routerLinkActive(data: string[] | string | null | undefined);
+routerLinkActiveOptions: { exact: boolean } | Partial<IsActiveMatchOptions> | null | undefined;
+ariaCurrentWhenActive?: 'page' | 'step' | 'location' | 'date' | 'time' | true | false;
+```
+
+Note: `RouterLink` injects `ActivatedRoute`, which only exists when the router is provided. A component
+test that renders a `routerLink` needs `provideRouter([])` in its providers, or it fails with `NG0201: No
+provider found for ActivatedRoute`.
+
+`RouterTestingHarness`, from `@angular/router/types/testing.d.ts`:
+
+```ts
+declare class RouterTestingHarness {
+    static create(initialUrl?: string): Promise<RouterTestingHarness>;
+    readonly fixture: ComponentFixture<{ routerOutletData: WritableSignal<unknown> }>;
+    detectChanges(): void;
+    get routeDebugElement(): DebugElement | null;
+    get routeNativeElement(): HTMLElement | null;
+    navigateByUrl(url: string): Promise<null | {}>;
+    navigateByUrl<T>(url: string, requiredRoutedComponentType: Type<T>): Promise<T>;
+    navigate(commands: readonly any[], extras?: NavigationExtras): Promise<null | {}>;
+}
+```
+
+Note: `create(initialUrl)` navigates and waits, including lazy `loadComponent` imports, so a test can read
+`routeNativeElement` right after `await RouterTestingHarness.create('/jobs/2')`.
+
 ### `@angular/common`: `DatePipe`
 
 From `@angular/common/types/_common_module-chunk.d.ts`. A standalone pipe named `date`, imported into the
@@ -459,3 +505,21 @@ Note: a static `class="badge"` and a `[class]` binding on the same element combi
   that order. The ruling named `--inline-template --inline-style` for all three, but `JobCard` needs a
   separate `job-card.html`, so it is generated without `--inline-template`. `--style=none` replaces
   `--inline-style` because it writes no `` styles: ``, `` line. The exact commands are in `docs/typing-budget.md`.
+- Task 5: the RED step failed at run time with 4 `NG04002: Cannot match any routes` errors. The spec only
+  imports `appConfig` and `SEED_JOBS`, which already existed, so the build succeeded. The brief lists 3
+  tests; `app.routes.spec.ts` adds a fourth, `navigating to /jobs/999 shows not found`.
+- Task 5: `app.routes.spec.ts` and `app.spec.ts` configure TestBed with `appConfig.providers`, so the tests
+  run the real routes and `withComponentInputBinding()`, not a copy of them.
+- Task 5: `app.spec.ts` navigates to `/` before checking for `app-job-list`, because `App` now renders the
+  list through `<router-outlet />`. A second test, `marks only the active header link`, navigates to
+  `/jobs/new` and checks that only the `Add application` link has `btn-primary`. It fails if
+  `[routerLinkActiveOptions]="{ exact: true }"` is removed from the `/` link.
+- Task 5: `job-card.spec.ts` and `job-list.spec.ts` add `provideRouter([])` in `beforeEach`, because the
+  card now renders a `routerLink`. `job-card.spec.ts` adds `links the company name to the detail page`,
+  which checks that `[data-testid="job-link"]` has `href="/jobs/2"`.
+- Task 5: the company link sits inside the card, so a click on it bubbles to the card `(click)` and emits
+  `picked` before the router navigates away. This is harmless: the list is destroyed on navigation.
+- Task 5: `JobDetail` reads the job with `@if (job(); as job)`, so the display markup uses `job.company`
+  rather than `job().company`. The `Back to list` link sits outside the `@if`, so both the found and the
+  `Application not found` cases render it. The `statusClass` map is copied from `JobCard`.
+- Task 5: the `''` route has no `pathMatch: 'full'`. It has no children, so it only matches the empty URL.
