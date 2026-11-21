@@ -296,6 +296,58 @@ Note: reading `value()` while the resource is in the `error` state throws. Guard
 `HttpClient` is `providedIn: 'root'` in 22.3 (`@angular/common/fesm2022/_module-chunk.mjs`), so it is
 injectable without `provideHttpClient()`.
 
+### Resource state in 22.3, verified for Part 6
+
+Read from `@angular/core/types/_api-chunk.d.ts` (`ResourceStatus`, `Resource`) and the implementation in
+`@angular/core/fesm2022/_resource-chunk.mjs` (`BaseWritableResource`, `ResourceImpl`):
+
+- `ResourceStatus` is `'idle' | 'error' | 'loading' | 'reloading' | 'resolved' | 'local'`. The JSDoc says:
+  "`error` - Loading failed with an error. Reading `value()` will throw; use `hasValue()` or `error()` to
+  check first."
+- `value()` throws `ResourceValueError` ("Resource is currently in an error state (see Error.cause for
+  details)") in the `error` state. This holds even with `defaultValue`: the default is returned only
+  while there is no response yet, not after a failed one. Confirmed by a test: removing the guard from
+  `JobList.filtered` makes `list page shows a helpful error when the API is down` fail.
+- `hasValue()` exists in 22.3. It is `false` in the `error` state, otherwise `value() !== undefined`. With
+  `defaultValue: []` it is already `true` during the first load, because `value()` is `[]`. So
+  `hasValue()` is a safe guard before `value()`, but it does not tell "loading" apart from "loaded".
+- `isLoading()` is `status() === 'loading' || status() === 'reloading'`. A `reload()` moves the resource to
+  `reloading` and keeps the previous value.
+- `HttpResourceRef.error()` is `Error | undefined`. A 404 sets the `error` state like a network error.
+
+### `@Service` generator
+
+`ng generate service jobs-api` (Angular 22.3.0) writes `src/app/jobs-api.ts` and `src/app/jobs-api.spec.ts`.
+`flat` defaults to `true`, `type` is unset (no `.service` suffix), and `injectable` defaults to `false`, so the
+class uses `@Service()`. No flags are needed. Generated file:
+
+```ts
+import { Service } from '@angular/core';
+
+@Service()
+export class JobsApi {}
+```
+
+### Testing `httpResource` (Part 6)
+
+- `provideHttpClientTesting()` is enough in specs. `provideHttpClient()` is not needed, because
+  `HttpClient` is `providedIn: 'root'` and `provideHttpClientTesting()` replaces `HttpBackend`
+  (`@angular/common/fesm2022/http-testing.mjs`). No spec calls `provideHttpClient()`.
+- `provideHttpClientTesting()` sets `REQUESTS_CONTRIBUTE_TO_STABILITY` to `false`, but the resource itself
+  holds a pending task until it settles. `await fixture.whenStable()` therefore waits for a flushed request
+  to reach `value()`, and it never resolves while a resource request is still open.
+- Sequence that works: `fixture.detectChanges()` (or `TestBed.tick()` for a bare service) runs the resource
+  effect, which sends the request. `httpTesting.expectOne(url).flush(body)` answers it. `await
+  fixture.whenStable()` lets the response reach `value()` and re-renders. `fixture.detectChanges()` right
+  after `flush()` is not enough: the value arrives asynchronously.
+- After `add()` or `updateStatus()` resolves, `TestBed.tick()` runs the effect that sends the reload `GET`.
+- `RouterTestingHarness.create(url)` does not wait for stability, so a route test reads the loading text
+  right after it, then flushes, then awaits `harness.fixture.whenStable()`.
+- A network error is `req.error(new ProgressEvent('error'))`. A 404 is
+  `req.flush('Not Found', { status: 404, statusText: 'Not Found' })`.
+- `JobsApi` is a root service and `jobs` is a field, so the first `inject(JobsApi)` starts `GET /jobs`.
+  The detail page injects `JobsApi`, so `/jobs/:id` also loads the list. Route tests flush both requests.
+
 ### `@angular/forms/signals`
 
 Entry point `@angular/forms/signals` (listed in `@angular/forms/package.json` exports). All of the
@@ -523,3 +575,27 @@ Note: a static `class="badge"` and a `[class]` binding on the same element combi
   rather than `job().company`. The alias is `found`, not `job`, so it does not shadow the `job` signal. The `Back to list` link sits outside the `@if`, so both the found and the
   `Application not found` cases render it. The `statusClass` map is copied from `JobCard`.
 - Task 5: the `''` route has no `pathMatch: 'full'`. It has no children, so it only matches the empty URL.
+- Task 6: the RED step failed at build time with 3 `TS2339` errors (`jobs`, `add`, `updateStatus` missing on
+  `JobsApi`), not as 6 separate test failures. Same cause as Tasks 2 to 4.
+- Task 6: `job-list.html` shows `Loading applications` on `api.jobs.status() === 'loading'`, not on
+  `isLoading()`. `isLoading()` is also `true` during `reloading`, so every status change would replace the
+  list with the loading text until the reload finished. The test `updateStatus saves the status and reloads
+  the list` checks that the cards stay on screen while the reload is pending, and it fails with
+  `isLoading()`. The detail page uses `job.isLoading()`, because it never reloads.
+- Task 6: `JobList.filtered` and `JobList.counts` read `this.api.jobs.hasValue() ? this.jobs() : []`, so they
+  return an empty list and zero counts in the error state instead of throwing.
+- Task 6: `JobList` exposes the service as `protected readonly api = inject(JobsApi)`, so the template reads
+  `api.jobs.status()` and `api.jobs.error()`. `jobs` is `this.api.jobs.value`.
+- Task 6: `JobsApi.job(id)` has no written return type. TypeScript infers `HttpResourceRef<Job | undefined>`,
+  which matches the brief. `JobList.updateStatus` also has no written return type: it returns the
+  `Promise<Job>` from `JobsApi.updateStatus`.
+- Task 6: `job-detail.html` branches `@if (job.isLoading())`, `@else if (job.error())`, then
+  `@else if (job.value(); as found)`. The `error()` branch comes before `value()` is read, and covers 404.
+- Task 6: the error alert reads `Could not reach the API. Run <code>npm start</code> and reload the page.`
+- Task 6: `seed-jobs.ts` is deleted. `job-card.spec.ts`, `job-list.spec.ts`, `jobs-api.spec.ts` and
+  `app.routes.spec.ts` define local job arrays. `app.spec.ts` flushes `GET /jobs` with `[]`. The Part 5 list
+  test `updateStatus changes one job` is replaced by `updateStatus saves the status and reloads the list`.
+- Task 6: the manual check ran against json-server instead of a browser: `PATCH /jobs/1` with
+  `{"status":"offer"}` returned the updated job, a following `GET /jobs/1` returned `"status": "offer"`, and
+  `db.json` on disk held the change. json-server sends `Access-Control-Allow-Origin: *` and allows `PATCH`,
+  so the dev server on port 4200 can call it. `db.json` was restored with `git checkout db.json`.

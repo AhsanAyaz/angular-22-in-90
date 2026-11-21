@@ -1,36 +1,44 @@
 <main class="mx-auto max-w-3xl p-6">
-  <app-stats-bar [counts]="counts()" />
+  @if (api.jobs.status() === 'loading') {
+    <p class="text-center opacity-70">Loading applications</p>
+  } @else if (api.jobs.error()) {
+    <div role="alert" class="alert alert-error">
+      <span>Could not reach the API. Run <code>npm start</code> and reload the page.</span>
+    </div>
+  } @else {
+    <app-stats-bar [counts]="counts()" />
 
-  <app-search-box [(query)]="query" />
+    <app-search-box [(query)]="query" />
 
-  <div class="mb-4 flex flex-wrap gap-2">
-    @for (value of filters; track value) {
-      <button
-        type="button"
-        class="btn btn-sm capitalize"
-        [class.btn-primary]="filter() === value"
-        [attr.data-testid]="'filter-' + value"
-        (click)="filter.set(value)"
-      >
-        {{ value }}
-      </button>
-    }
-  </div>
-
-  <div class="grid gap-4">
-    @for (job of filtered(); track job.id) {
-      <app-job-card
-        [job]="job"
-        [highlighted]="job.id === highlightedId()"
-        (statusChange)="updateStatus(job.id, $event)"
-        (picked)="highlightedId.set(job.id)"
-      />
-    } @empty {
-      @if (jobs().length === 0) {
-        <p class="text-center opacity-70">No applications yet</p>
-      } @else {
-        <p class="text-center opacity-70">No applications match this filter</p>
+    <div class="mb-4 flex flex-wrap gap-2">
+      @for (value of filters; track value) {
+        <button
+          type="button"
+          class="btn btn-sm capitalize"
+          [class.btn-primary]="filter() === value"
+          [attr.data-testid]="'filter-' + value"
+          (click)="filter.set(value)"
+        >
+          {{ value }}
+        </button>
       }
-    }
-  </div>
+    </div>
+
+    <div class="grid gap-4">
+      @for (job of filtered(); track job.id) {
+        <app-job-card
+          [job]="job"
+          [highlighted]="job.id === highlightedId()"
+          (statusChange)="updateStatus(job.id, $event)"
+          (picked)="highlightedId.set(job.id)"
+        />
+      } @empty {
+        @if (jobs().length === 0) {
+          <p class="text-center opacity-70">No applications yet</p>
+        } @else {
+          <p class="text-center opacity-70">No applications match this filter</p>
+        }
+      }
+    </div>
+  }
 </main>

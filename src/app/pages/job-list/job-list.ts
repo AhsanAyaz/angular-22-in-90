@@ -1,8 +1,8 @@
-import { Component, computed, effect, linkedSignal, signal } from '@angular/core';
-import { JOB_STATUSES, Job, JobStatus, StatusFilter } from '../../job';
+import { Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
+import { JOB_STATUSES, JobStatus, StatusFilter } from '../../job';
 import { JobCard } from '../../job-card/job-card';
+import { JobsApi } from '../../jobs-api';
 import { SearchBox } from '../../search-box/search-box';
-import { SEED_JOBS } from '../../seed-jobs';
 import { StatsBar } from '../../stats-bar/stats-bar';
 
 const FILTER_KEY = 'job-tracker.filter';
@@ -19,14 +19,16 @@ function savedFilter(): StatusFilter {
   templateUrl: './job-list.html',
 })
 export class JobList {
-  readonly jobs = signal<Job[]>(SEED_JOBS);
+  protected readonly api = inject(JobsApi);
+  readonly jobs = this.api.jobs.value;
   readonly filter = signal<StatusFilter>(savedFilter());
   readonly query = signal('');
 
   readonly filtered = computed(() => {
     const filter = this.filter();
     const query = this.query().trim().toLowerCase();
-    return this.jobs().filter(
+    const jobs = this.api.jobs.hasValue() ? this.jobs() : [];
+    return jobs.filter(
       (job) =>
         (filter === 'all' || job.status === filter) &&
         (job.company.toLowerCase().includes(query) || job.role.toLowerCase().includes(query)),
@@ -35,7 +37,8 @@ export class JobList {
 
   readonly counts = computed(() => {
     const counts: Record<JobStatus, number> = { applied: 0, interview: 0, offer: 0, rejected: 0 };
-    for (const job of this.jobs()) {
+    const jobs = this.api.jobs.hasValue() ? this.jobs() : [];
+    for (const job of jobs) {
       counts[job.status]++;
     }
     return counts;
@@ -50,7 +53,7 @@ export class JobList {
 
   protected readonly filters = FILTERS;
 
-  updateStatus(id: string, status: JobStatus): void {
-    this.jobs.update((jobs) => jobs.map((job) => (job.id === id ? { ...job, status } : job)));
+  updateStatus(id: string, status: JobStatus) {
+    return this.api.updateStatus(id, status);
   }
 }

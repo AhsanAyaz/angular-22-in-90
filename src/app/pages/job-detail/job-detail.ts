@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, input } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { JobStatus } from '../../job';
-import { SEED_JOBS } from '../../seed-jobs';
+import { JobsApi } from '../../jobs-api';
 
 @Component({
   imports: [DatePipe, RouterLink],
@@ -11,7 +11,7 @@ import { SEED_JOBS } from '../../seed-jobs';
 })
 export class JobDetail {
   readonly id = input.required<string>();
-  readonly job = computed(() => SEED_JOBS.find((job) => job.id === this.id()));
+  readonly job = inject(JobsApi).job(this.id);
 
   protected readonly statusClass: Record<JobStatus, string> = {
     applied: 'badge-info',

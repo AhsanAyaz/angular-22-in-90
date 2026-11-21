@@ -1,11 +1,21 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { App } from './app';
 import { appConfig } from './app.config';
 
 describe('App', () => {
+  let httpTesting: HttpTestingController;
+
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: appConfig.providers });
+    TestBed.configureTestingModule({
+      providers: [...appConfig.providers, provideHttpClientTesting()],
+    });
+    httpTesting = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpTesting.verify();
   });
 
   it('renders the header and the job list at /', async () => {
@@ -16,6 +26,7 @@ describe('App', () => {
 
     expect(element.querySelector('h1')?.textContent).toContain('Job Tracker');
     expect(element.querySelector('app-job-list')).not.toBeNull();
+    httpTesting.expectOne('http://localhost:3000/jobs').flush([]);
   });
 
   it('marks only the active header link', async () => {
