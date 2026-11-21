@@ -1,8 +1,10 @@
 # API notes
 
+These are the presenter's notes for the course.
+
 Ground truth for the Job Tracker app and the deck. Every signature below was read from the installed
-type definitions under `node_modules/@angular/*/types/` (Angular 22.3.0). When a later task finds a
-difference between the plan and the installed code, it records the deviation at the end of this file.
+type definitions under `node_modules/@angular/*/types/` (Angular 22.3.0). Implementation details that a
+reader of the code may wonder about are collected at the end of this file.
 
 ## Toolchain (installed versions)
 
@@ -296,6 +298,58 @@ Note: reading `value()` while the resource is in the `error` state throws. Guard
 `HttpClient` is `providedIn: 'root'` in 22.3 (`@angular/common/fesm2022/_module-chunk.mjs`), so it is
 injectable without `provideHttpClient()`.
 
+### Resource state in 22.3, verified for Part 6
+
+Read from `@angular/core/types/_api-chunk.d.ts` (`ResourceStatus`, `Resource`) and the implementation in
+`@angular/core/fesm2022/_resource-chunk.mjs` (`BaseWritableResource`, `ResourceImpl`):
+
+- `ResourceStatus` is `'idle' | 'error' | 'loading' | 'reloading' | 'resolved' | 'local'`. The JSDoc says:
+  "`error` - Loading failed with an error. Reading `value()` will throw; use `hasValue()` or `error()` to
+  check first."
+- `value()` throws `ResourceValueError` ("Resource is currently in an error state (see Error.cause for
+  details)") in the `error` state. This holds even with `defaultValue`: the default is returned only
+  while there is no response yet, not after a failed one. Confirmed by a test: removing the guard from
+  `JobList.filtered` makes `list page shows a helpful error when the API is down` fail.
+- `hasValue()` exists in 22.3. It is `false` in the `error` state, otherwise `value() !== undefined`. With
+  `defaultValue: []` it is already `true` during the first load, because `value()` is `[]`. So
+  `hasValue()` is a safe guard before `value()`, but it does not tell "loading" apart from "loaded".
+- `isLoading()` is `status() === 'loading' || status() === 'reloading'`. A `reload()` moves the resource to
+  `reloading` and keeps the previous value.
+- `HttpResourceRef.error()` is `Error | undefined`. A 404 sets the `error` state like a network error.
+
+### `@Service` generator
+
+`npx ng generate service jobs-api` (Angular 22.3.0) writes `src/app/jobs-api.ts` and `src/app/jobs-api.spec.ts`.
+`flat` defaults to `true`, `type` is unset (no `.service` suffix), and `injectable` defaults to `false`, so the
+class uses `@Service()`. No flags are needed. Generated file:
+
+```ts
+import { Service } from '@angular/core';
+
+@Service()
+export class JobsApi {}
+```
+
+### Testing `httpResource` (Part 6)
+
+- `provideHttpClientTesting()` is enough in specs. `provideHttpClient()` is not needed, because
+  `HttpClient` is `providedIn: 'root'` and `provideHttpClientTesting()` replaces `HttpBackend`
+  (`@angular/common/fesm2022/http-testing.mjs`). No spec calls `provideHttpClient()`.
+- `provideHttpClientTesting()` sets `REQUESTS_CONTRIBUTE_TO_STABILITY` to `false`, but the resource itself
+  holds a pending task until it settles. `await fixture.whenStable()` therefore waits for a flushed request
+  to reach `value()`, and it never resolves while a resource request is still open.
+- Sequence that works: `fixture.detectChanges()` (or `TestBed.tick()` for a bare service) runs the resource
+  effect, which sends the request. `httpTesting.expectOne(url).flush(body)` answers it. `await
+  fixture.whenStable()` lets the response reach `value()` and re-renders. `fixture.detectChanges()` right
+  after `flush()` is not enough: the value arrives asynchronously.
+- After `add()` or `updateStatus()` resolves, `TestBed.tick()` runs the effect that sends the reload `GET`.
+- `RouterTestingHarness.create(url)` does not wait for stability, so a route test reads the loading text
+  right after it, then flushes, then awaits `harness.fixture.whenStable()`.
+- A network error is `req.error(new ProgressEvent('error'))`. A 404 is
+  `req.flush('Not Found', { status: 404, statusText: 'Not Found' })`.
+- `JobsApi` is a root service and `jobs` is a field, so the first `inject(JobsApi)` starts `GET /jobs`.
+  The detail page injects `JobsApi`, so `/jobs/:id` also loads the list. Route tests flush both requests.
+
 ### `@angular/forms/signals`
 
 Entry point `@angular/forms/signals` (listed in `@angular/forms/package.json` exports). All of the
@@ -362,6 +416,65 @@ function that returns nothing is valid (`ValidationSuccess = null | undefined | 
 promise resolves to whether the submission was successful (JSDoc `@returns`). While a submission is in
 progress, another `submit` call returns `false` without running the action.
 
+### Signal Forms details, verified for Part 7
+
+Field state (`FieldState`, `@angular/forms/types/_structure-chunk.d.ts`). Call the field to read its
+state: `jobForm.company()` returns the state, `jobForm()` returns the state of the whole form. All of these
+are `Signal`s:
+
+```ts
+readonly touched: Signal<boolean>;
+readonly dirty: Signal<boolean>;
+readonly errors: Signal<ValidationError.WithFieldTree[]>;       // this field only
+readonly errorSummary: Signal<ValidationError.WithFieldTree[]>; // this field and its children
+readonly valid: Signal<boolean>;    // no errors AND no pending validators
+readonly invalid: Signal<boolean>;  // has errors, pending validators ignored
+readonly pending: Signal<boolean>;  // async validators still running
+readonly submitting: Signal<boolean>; // a submit() action is in progress
+markAsTouched(options?: MarkAsTouchedOptions): void;
+```
+
+`valid()` is not `!invalid()`. The template shows an error for `touched() && invalid()`.
+
+Error object (`ValidationError`, same file). The message is the `message` property, optional, so a
+template reads `{{ error.message }}`:
+
+```ts
+interface ValidationError {
+    readonly kind: string;     // 'required', 'minLength', ...
+    readonly message?: string; // the text passed as { message: '...' }
+}
+```
+
+`submit` behavior, read from `fesm2022/_validation_errors-chunk.mjs` (`async function submit`):
+
+1. If the form is already `submitting()`, it returns `false` at once and does not run the action. The
+   flag is set before the action's first `await`, so two submit events in a row run the action once.
+   `JobAdd` relies on this for double submit and binds `[disabled]="jobForm().submitting()"`.
+2. It calls `markAsTouched()` on the submitted field and all its children, so every error message shows.
+3. With the default `ignoreValidators: 'pending'`, it skips the action when `invalid()` is `true` and
+   calls `onInvalid` instead. `JobAdd` does not guard validity itself.
+4. The action runs inside `try { ... } finally { submitting = false }` with no `catch`. A rejected
+   promise in the action rejects the promise `submit` returns. `JobAdd` catches inside the action.
+
+`FormField` on native controls (`fesm2022/signals.mjs`, `getNativeControlValue`):
+
+- It marks the field touched on the native `blur` event.
+- `<input type="date">` with a `string` model reads and writes `element.value` (`YYYY-MM-DD`). With a
+  `Date` or `null` model it uses `valueAsDate`, with a `number` model `valueAsNumber`.
+- `<select [formField]="jobForm.status">` type-checks against `FieldTree<JobStatus>` with no cast. The
+  options are `<option [value]="status">` in a `@for` over `JOB_STATUSES`.
+- It sets the native `required` attribute for a `required` field. The `<form>` has `novalidate`, so the
+  browser does not block the `submit` event before Signal Forms can mark the fields as touched.
+
+`FormRoot` (`form[formRoot]`, `@publicApi 22.0`) also exists. It sets `novalidate` and calls
+`preventDefault()` and `submit()` for a form whose submit options are passed to `form()`. Part 7 does not
+use it: it follows the docs example with `(submit)="onSubmit($event)"`, `event.preventDefault()` and
+`submit(this.jobForm, action)`.
+
+`minLength` skips empty values (`isEmpty`: `''`, `false`, `null`, `undefined`), so an empty role shows only
+`Role is required`.
+
 ### `@angular/router`
 
 `withComponentInputBinding`, from `@angular/router/types/router.d.ts`:
@@ -379,11 +492,215 @@ interface ComponentInputBindingOptions {
 }
 ```
 
-Note: the options argument is new relative to older versions. Task 5 calls it with no arguments:
+Note: the options argument is new relative to older versions. Part 5 calls it with no arguments:
 `provideRouter(routes, withComponentInputBinding())`.
 
-## Deviations
+Route fields used in Part 5, from `@angular/router/types/_router_module-chunk.d.ts` (`interface Route`):
 
-- Task 1 brief lists `src/app/app.config.ts` under "Modify", but no step in Task 1 changes it. It is left
-  exactly as `ng new` generated it. Task 5 adds `withComponentInputBinding()`.
+```ts
+loadComponent?: () => Type<unknown> | Observable<Type<unknown> | DefaultExport<Type<unknown>>> | Promise<Type<unknown> | DefaultExport<Type<unknown>>>;
+redirectTo?: string | RedirectFunction;
+```
+
+`provideRouter`, from `@angular/router/types/router.d.ts`:
+
+```ts
+declare function provideRouter(routes: Routes, ...features: RouterFeatures[]): EnvironmentProviders;
+```
+
+`RouterLink` and `RouterLinkActive`, from `@angular/router/types/_router_module-chunk.d.ts`:
+
+```ts
+// RouterLink
+set routerLink(commandsOrUrlTree: readonly any[] | string | UrlTree | null | undefined);
+// RouterLinkActive
+set routerLinkActive(data: string[] | string | null | undefined);
+routerLinkActiveOptions: { exact: boolean } | Partial<IsActiveMatchOptions> | null | undefined;
+ariaCurrentWhenActive?: 'page' | 'step' | 'location' | 'date' | 'time' | true | false;
+```
+
+Note: `RouterLink` injects `ActivatedRoute`, which only exists when the router is provided. A component
+test that renders a `routerLink` needs `provideRouter([])` in its providers, or it fails with `NG0201: No
+provider found for ActivatedRoute`.
+
+`RouterTestingHarness`, from `@angular/router/types/testing.d.ts`:
+
+```ts
+declare class RouterTestingHarness {
+    static create(initialUrl?: string): Promise<RouterTestingHarness>;
+    readonly fixture: ComponentFixture<{ routerOutletData: WritableSignal<unknown> }>;
+    detectChanges(): void;
+    get routeDebugElement(): DebugElement | null;
+    get routeNativeElement(): HTMLElement | null;
+    navigateByUrl(url: string): Promise<null | {}>;
+    navigateByUrl<T>(url: string, requiredRoutedComponentType: Type<T>): Promise<T>;
+    navigate(commands: readonly any[], extras?: NavigationExtras): Promise<null | {}>;
+}
+```
+
+Note: `create(initialUrl)` navigates and waits, including lazy `loadComponent` imports, so a test can read
+`routeNativeElement` right after `await RouterTestingHarness.create('/jobs/2')`.
+
+### `@angular/common`: `DatePipe`
+
+From `@angular/common/types/_common_module-chunk.d.ts`. A standalone pipe named `date`, imported into the
+component `imports`:
+
+```ts
+declare class DatePipe implements PipeTransform {
+    transform(value: Date | string | number, format?: string, timezone?: string, locale?: string): string | null;
+    transform(value: null | undefined, format?: string, timezone?: string, locale?: string): null;
+    static ɵpipe: i0.ɵɵPipeDeclaration<DatePipe, "date", true>;
+}
+```
+
+`formatDate`, from `@angular/common/types/common.d.ts`, is the same formatter as a function. Tests use it
+to compute the expected text:
+
+```ts
+declare function formatDate(value: string | number | Date, format: string, locale: string, timezone?: string): string;
+```
+
+Template usage: `{{ job.appliedOn | date: 'mediumDate' }}` renders `Nov 2, 2026` for `'2026-11-02'`.
+
+Note: a static `class="badge"` and a `[class]` binding on the same element combine: the element gets
+`badge badge-info`.
+
+## Implementation notes
+
+### Setup and tests
+
+- `src/app/app.config.ts` stays exactly as `ng new` generated it until Part 5 adds
+  `withComponentInputBinding()`.
 - `src/styles.css` adds `logs: false;` to the daisyUI plugin block, so test output stays clean.
+- The unit-test builder compiles and type-checks every spec before Vitest runs. A spec that imports a
+  missing file, or uses a member that does not exist yet, stops the whole run at build time
+  (`Could not resolve "./job-list"`, `TS2339`) instead of failing test by test.
+
+### Part 2
+
+- `job-list.spec.ts` has a test, `logs the job when Log is clicked`, which covers the event binding and
+  spies on `console.log` so the output stays clean.
+- The empty-state test assigns `jobs = []` before the first `detectChanges()`. `jobs` is a plain property
+  and the component is OnPush, so a later assignment would not re-render. Part 3 switches to signals.
+- `App` drops the generated `title` signal and `<router-outlet />` (with its `RouterOutlet` import).
+  `app.routes.ts` and `provideRouter` stay as generated for Part 5. `app.spec.ts` checks that the header
+  and the job list render.
+
+### Part 3
+
+- `linkedSignal` needs explicit type arguments, `linkedSignal<StatusFilter, string | null>({ ... })`.
+  With `computation: () => null` alone, TypeScript infers the value type as `null`, and
+  `highlightedId.set('1')` would not compile.
+- `TestBed.tick()` is declared on `TestBedStatic` in 22.3 (`tick(): void`, `@publicApi 20.0`,
+  `@angular/core/types/testing.d.ts`; `flushEffects()` is deprecated in its favor). It runs pending effects,
+  so the `saves the filter` test needs no `fixture.detectChanges()`.
+- The `effect` is a field initializer (`private readonly saveFilter = effect(...)`), not a constructor
+  call. Both run in an injection context.
+- The filter buttons loop over `FILTERS = ['all', ...JOB_STATUSES]`. The label is the raw value with the
+  Tailwind `capitalize` class, so the first button reads `All` on screen while its text node is `all`.
+- `job-list.spec.ts` restores spies and clears `localStorage` in `afterEach`. A test, `says no application
+  matches the filter when jobs exist`, covers the second empty message.
+
+### Part 4
+
+- The `Log` button, `logJob` and the `logs the job when Log is clicked` test are removed. The status
+  `<select>` in `JobCard` is the event-binding example now. With no spies left, `job-list.spec.ts` drops
+  `vi.restoreAllMocks()` from `afterEach`.
+- The `<select>` emits `statuses[select.selectedIndex]` through a template reference (`#select`). The
+  options list `JOB_STATUSES` in order, so the index maps to a `JobStatus` and needs no cast.
+  `select.value` is typed `string` and would not compile against `output<JobStatus>()`.
+- `SearchBox` binds its `model` with `[value]="query()"` and `(input)="query.set(search.value)"`, no
+  `FormsModule`. The parent uses `<app-search-box [(query)]="query" />`, where `query` is a
+  `WritableSignal<string>`.
+- `JobCard` emits `picked` from a `(click)` on the card root. A click on the status `<select>` bubbles to
+  the card, so changing the status also highlights that card.
+- `job-card.spec.ts` sets the input with `fixture.componentRef.setInput('job', ...)` and subscribes to
+  `statusChange` through `OutputEmitterRef.subscribe`. It also checks that the select starts on the job's
+  current status. `job-list.spec.ts` has `highlights the clicked card`, which checks `highlightedId()` and
+  the `ring-2` class after a card click.
+- `ng generate component` in 22.3.0 orders the decorator keys `imports`, `selector`, then `styles` and
+  `template`/`templateUrl`. The committed `JobCard`, `SearchBox` and `StatsBar` follow that order.
+  `JobCard` keeps a separate `job-card.html`, so it is generated without `--inline-template`.
+  `--style=none` is used instead of `--inline-style` because it writes no `` styles: ``, `` line. The
+  exact commands are in `docs/typing-budget.md`.
+
+### Part 5
+
+- `app.routes.spec.ts` imports only `appConfig` and `SEED_JOBS`, so before the routes exist it builds and
+  fails at run time with `NG04002: Cannot match any routes`. It has a test, `navigating to /jobs/999 shows
+  not found`.
+- `app.routes.spec.ts` and `app.spec.ts` configure TestBed with `appConfig.providers`, so the tests run
+  the real routes and `withComponentInputBinding()`, not a copy of them.
+- `app.spec.ts` navigates to `/` before checking for `app-job-list`, because `App` renders the list
+  through `<router-outlet />`. A second test, `marks only the active header link`, navigates to
+  `/jobs/new` and checks that only the `Add application` link has `btn-primary`. It fails if
+  `[routerLinkActiveOptions]="{ exact: true }"` is removed from the `/` link.
+- `job-card.spec.ts` and `job-list.spec.ts` add `provideRouter([])` in `beforeEach`, because the card
+  renders a `routerLink`. `job-card.spec.ts` has `links the company name to the detail page`, which checks
+  that `[data-testid="job-link"]` has `href="/jobs/2"`.
+- The company link sits inside the card, so a click on it bubbles to the card `(click)` and emits
+  `picked` before the router navigates away. This is harmless: the list is destroyed on navigation.
+- `JobDetail` reads the job with `@if (job(); as found)`, so the display markup uses `found.company`
+  rather than `job().company`. The alias is `found`, not `job`, so it does not shadow the `job` signal.
+  The `Back to list` link sits outside the `@if`, so both the found and the `Application not found` cases
+  render it. The `statusClass` map is copied from `JobCard`.
+- The `''` route has no `pathMatch: 'full'`. It has no children, so it only matches the empty URL.
+
+### Part 6
+
+- `job-list.html` shows `Loading applications` on `api.jobs.status() === 'loading'`, not on
+  `isLoading()`. `isLoading()` is also `true` during `reloading`, so every status change would replace the
+  list with the loading text until the reload finished. The test `updateStatus saves the status and reloads
+  the list` checks that the cards stay on screen while the reload is pending, and it fails with
+  `isLoading()`. The detail page uses `job.isLoading()`, because it never reloads.
+- `JobList.filtered` and `JobList.counts` read `this.api.jobs.hasValue() ? this.jobs() : []`, so they
+  return an empty list and zero counts in the error state instead of throwing.
+- `JobList` exposes the service as `protected readonly api = inject(JobsApi)`, so the template reads
+  `api.jobs.status()` and `api.jobs.error()`. `jobs` is `this.api.jobs.value`.
+- `JobsApi.job(id)` has no written return type. TypeScript infers `HttpResourceRef<Job | undefined>`.
+- `job-detail.html` branches `@if (job.isLoading())`, `@else if (job.error())`, then
+  `@else if (job.value(); as found)`. The `error()` branch comes before `value()` is read, and covers 404.
+- The error alert reads `Could not reach the API. Run <code>npm start</code> and reload the page.`
+- `seed-jobs.ts` is deleted. `job-card.spec.ts`, `job-list.spec.ts`, `jobs-api.spec.ts` and
+  `app.routes.spec.ts` define local job arrays. `app.spec.ts` flushes `GET /jobs` with `[]`. The list test
+  `updateStatus changes one job` is replaced by `updateStatus saves the status and reloads the list`.
+- json-server check: `PATCH /jobs/1` with `{"status":"offer"}` returns the updated job, a following
+  `GET /jobs/1` returns `"status": "offer"`, and `db.json` on disk holds the change. json-server sends
+  `Access-Control-Allow-Origin: *` and allows `PATCH`, so the dev server on port 4200 can call it. Restore
+  the file afterwards with `git restore db.json`.
+- Angular does not handle a promise returned from a template event handler. When
+  `(statusChange)="updateStatus(job.id, $event)"` returns a promise that rejects, the result is an unhandled
+  rejection with no feedback for the user, unless the handler catches it. `JobList.updateStatus` is
+  `async ... : Promise<void>`. It clears `saveError`, awaits `JobsApi.updateStatus` inside `try`, and in
+  `catch` sets `saveError` to `Could not save the change. Is the API running?`. `job-list.html` shows that
+  message in an `alert alert-warning` (`data-testid="save-error"`) above the list, and the list stays
+  visible. `JobsApi` still rejects, so each caller decides how to report a failure.
+
+### Part 7
+
+- `job-add.spec.ts` has 6 tests, including `shows a message when saving fails` and `shows the length
+  message for a one-letter role`, which covers the `minLength` message.
+- The spec renders `JobAdd` through `RouterTestingHarness.create('/jobs/new')` with
+  `provideRouter([{ path: '', children: [] }, { path: 'jobs/new', component: JobAdd }])`, so `router.url`
+  starts at `/jobs/new`. `JobsApi` is a test double, `{ add }`, where `add` is a `vi.fn` that returns a
+  promise the test resolves or rejects.
+- The navigation test waits with `vi.waitFor(() => expect(router.url).toBe('/'))`. The navigation starts
+  in a microtask after `add` resolves, so a single `whenStable()` can return before it begins.
+- `JobAdd` injects `JobsApi`, which creates the `jobs` `httpResource`, so opening `/jobs/new` sends
+  `GET /jobs`. `app.routes.spec.ts` (`navigating to /jobs/new shows the add page`) and `app.spec.ts`
+  (`marks only the active header link`) flush that request.
+- Each field shows its errors with `@if (field().touched() && field().invalid())` around a
+  `@for (error of field().errors(); track error.kind)`, so the error elements are `<span>`s (phrasing
+  content, valid inside the wrapping `<label class="fieldset">`).
+- Each field is wrapped in `<label class="fieldset">` with a `<span class="fieldset-legend">`, so the input
+  needs no `id` and `for`. daisyUI 5 has no `form-control` class.
+- The submit button has no `type` attribute. A `<button>` inside a `<form>` is a submit button by default,
+  and without `type="submit"` Prettier keeps the opening tag on one line.
+- The heading line is unchanged from Part 5 (`mx-auto max-w-3xl p-6`), and the form sits below it in
+  `<main class="mx-auto max-w-3xl px-6 pb-6">`.
+- `appliedOn` defaults to `formatDate(new Date(), 'yyyy-MM-dd', 'en-US')` from `@angular/common`, which
+  formats in local time. `toISOString()` would use UTC and can be off by a day.
+- The submit action clears `saveError`, awaits `api.add(this.model())`, then `router.navigateByUrl('/')`,
+  inside one `try`. On a rejection it sets `saveError` to `Could not save the application. Is the API
+  running?`, and the page keeps the entered values.
