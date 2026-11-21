@@ -454,3 +454,8 @@ Note: a static `class="badge"` and a `[class]` binding on the same element combi
   `statusChange` through `OutputEmitterRef.subscribe`. The test also checks that the select starts on the
   job's current status. A ninth new test, `highlights the clicked card`, checks `highlightedId()` and the
   `ring-2` class after a card click.
+- Task 4 (budget ruling): `ng generate component` in 22.3.0 orders the decorator keys `imports`, `selector`,
+  then `styles` and `template`/`templateUrl`. The committed `JobCard`, `SearchBox` and `StatsBar` follow
+  that order. The ruling named `--inline-template --inline-style` for all three, but `JobCard` needs a
+  separate `job-card.html`, so it is generated without `--inline-template`. `--style=none` replaces
+  `--inline-style` because it writes no `` styles: ``, `` line. The exact commands are in `docs/typing-budget.md`.

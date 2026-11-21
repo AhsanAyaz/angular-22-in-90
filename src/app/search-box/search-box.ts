@@ -1,6 +1,7 @@
 import { Component, model } from '@angular/core';
 
 @Component({
+  imports: [],
   selector: 'app-search-box',
   template: `
     <input

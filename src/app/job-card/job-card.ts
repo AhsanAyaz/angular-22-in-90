@@ -3,8 +3,8 @@ import { Component, input, output } from '@angular/core';
 import { JOB_STATUSES, Job, JobStatus } from '../job';
 
 @Component({
-  selector: 'app-job-card',
   imports: [DatePipe],
+  selector: 'app-job-card',
   templateUrl: './job-card.html',
 })
 export class JobCard {

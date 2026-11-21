@@ -2,6 +2,7 @@ import { Component, input } from '@angular/core';
 import { JOB_STATUSES, JobStatus } from '../job';
 
 @Component({
+  imports: [],
   selector: 'app-stats-bar',
   template: `
     <div class="stats mb-4 w-full bg-base-200 shadow">
