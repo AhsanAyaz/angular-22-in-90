@@ -319,7 +319,7 @@ Read from `@angular/core/types/_api-chunk.d.ts` (`ResourceStatus`, `Resource`) a
 
 ### `@Service` generator
 
-`ng generate service jobs-api` (Angular 22.3.0) writes `src/app/jobs-api.ts` and `src/app/jobs-api.spec.ts`.
+`npx ng generate service jobs-api` (Angular 22.3.0) writes `src/app/jobs-api.ts` and `src/app/jobs-api.spec.ts`.
 `flat` defaults to `true`, `type` is unset (no `.service` suffix), and `injectable` defaults to `false`, so the
 class uses `@Service()`. No flags are needed. Generated file:
 

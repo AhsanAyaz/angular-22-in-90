@@ -84,7 +84,8 @@ npm test
 This runs the unit tests with Vitest and keeps watching for changes. Press `q` to quit.
 
 The unit tests live on `main` and in the Part tags, and arrive on your branch when you use the restore
-command or "run step N".
+command or "run step N". Step 2 adds the first ones. Until then, on `start`, `npm test` stops with "No tests
+found", which is expected.
 
 ```bash
 npm run e2e
